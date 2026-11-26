@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X2D</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1c1c1a;--muted:#6b6a65;--line:#e4e2dc;--accent:#0b6e4f;--warn:#b54708;--warn-bg:#fff4e5;--bad:#b42318;--bad-bg:#fdecea;--ok-bg:#e8f5ee;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--panel:#1d1d1b;--ink:#eceae4;--muted:#9a978f;--line:#2f2e2b;--accent:#4cc38a;--warn:#f5a524;--warn-bg:#3a2a12;--bad:#f97066;--bad-bg:#3a1a17;--ok-bg:#153024}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:650}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:none;padding:7px 11px;border-radius:8px;color:var(--muted);font:inherit;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:600}
+.pill{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.pill.ok,.tag.ok{background:var(--ok-bg);color:var(--accent)}.pill.bad,.tag.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn,.tag.low{background:var(--warn-bg);color:var(--warn)}
+main{max-width:1240px;margin:0 auto;padding:20px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:13.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;font-weight:600}
+.card h3{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tray{border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px}
+.tray.active{outline:2px solid var(--accent)}.tray select.slotpick{margin-top:8px;width:100%;font-size:12px}
+.tray .where{font-size:12px;color:var(--muted)}.tray .name{font-weight:600;margin:4px 0 2px}.tray .g{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--bg);border-radius:9px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:var(--accent)}.bar.low>i{background:var(--warn)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;margin-right:7px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--muted);white-space:nowrap}
+button.b,label.b{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+button.b.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.b.small{padding:2px 9px;font-size:13px}
+button.b:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=email],select{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:100%}
+input.s{width:84px}input.m{width:120px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:240px 1fr;gap:9px 16px;align-items:center;max-width:780px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+@media (max-width:900px){.two{grid-template-columns:1fr}.form{grid-template-columns:1fr}}
+.alert{padding:9px 0;border-bottom:1px solid var(--line)}.alert:last-child{border:0}
+.alert b{display:block;font-size:14px}.alert .t{font-size:12px;color:var(--muted)}.alert.warn b{color:var(--warn)}
+.progress{height:10px;background:var(--bg);border-radius:9px;overflow:hidden;margin:10px 0}.progress>i{display:block;height:100%;background:var(--accent)}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:26px;text-align:center;color:var(--muted);display:block;cursor:pointer}
+.drop.hover{border-color:var(--accent);color:var(--accent)}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:var(--radius);padding:12px 16px;margin-bottom:18px}
+code{background:var(--bg);padding:1px 6px;border-radius:5px}
+.kpi{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 12px}.kpi div{min-width:120px}.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--muted)}
+.advice li{margin:7px 0}.advice .imp{color:var(--muted);font-size:13px}
+.block{border-left:3px solid var(--accent);padding:4px 10px;margin:6px 0}
+.block.night{border-color:#6b5bd2}
+.price{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.price div{border:1px solid var(--line);border-radius:8px;padding:9px 11px}.price b{display:block;font-size:19px}.price span{font-size:12px;color:var(--muted)}
+.price .rec{border-color:var(--accent)}
+.printer-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.printer-head b{font-size:16px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.drytag{font-size:11.5px;padding:1px 7px;border-radius:99px;margin-left:6px;white-space:nowrap;font-weight:500}
+.drytag.dry{background:var(--ok-bg);color:var(--accent)}.drytag.damp{background:var(--warn-bg);color:var(--warn)}.drytag.wet{background:var(--bad-bg);color:var(--bad)}
+a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+.qr svg{width:180px;height:180px;border-radius:8px;background:#fff;padding:6px}
+.swdup{display:none}
+.seg .b.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sdoc .lines input.w{width:100%;min-width:180px}.sdoc .lines input.q{width:70px}.sdoc .lines input.p{width:90px}
+.sdoc .sum{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px;font-size:14px}.sdoc .sum b{font-size:16px}
+.tag.inv{background:#e6eefc;color:#1d4fb8}.tag.quo{background:#f3ecfb;color:#6b3fa0}.tag.smp{background:#fdf3e1;color:#8a5a00}
+.shophead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.shophead b{font-size:16px}
+.cact .muted{font-size:12.5px}
+@media (max-width:640px){
+  .swdup{display:inline-block}
+  #shops .row>select,#shops .row>input{flex:1 1 40%;max-width:none!important;width:auto!important;min-width:0}
+  #shops .row>#cqty,#shops .row>#cprice,#shops .row>#cdate{flex:1 1 28%}
+  #inctable{min-width:0!important;width:100%}#inctable td{white-space:normal}#inctable td:first-child{font-size:13.5px}
+  #inctable th:nth-child(3),#inctable td:nth-child(3){display:none}
+  header{padding:10px 12px;gap:8px}nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap;padding:8px 10px}
+  main{padding:10px}.card{padding:14px 12px;border-radius:12px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tray{padding:9px 10px}.tray .g{font-size:18px}
+  .printer-head span[style*="margin-left:auto"]{margin-left:0!important;width:100%}
+  th,td{padding:6px 5px;font-size:14px}.kpi b{font-size:19px}.kpi div{min-width:90px}
+  input.s{width:70px}input.m{width:96px}.form{max-width:100%}
+  .tw table{min-width:560px}.card{min-width:0}main>section>div,.two>div{min-width:0}
+  .row input[type=text]{max-width:100%!important}
+  /* wide tables become one card per row on the phone */
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi div{min-width:0}
+  .tw table.cards{min-width:0!important;width:100%;display:block}
+  .cards thead{display:none}.cards tbody{display:block}
+  .cards tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;background:var(--bg)}
+  .cards td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:0!important;border:0!important;text-align:left!important;min-width:0!important;font-size:14px}
+  .cards td::before{content:attr(data-label);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  .cards td.lead,.cards td.full{grid-column:1/-1}.cards td.lead{order:-1;font-size:15px}
+  .cards td.lead::before,.cards td.nolabel::before{display:none}
+  .cards td.nolabel{grid-column:1/-1;order:99;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center}
+  .cards td.nolabel:empty{display:none}
+  .sdoc .cards td:first-child{grid-column:1/-1;order:-1}.sdoc .cards td:first-child::before{display:none}.sdoc .cards td input{width:100%!important}
+  .cards td.chk{grid-column:1/-1;order:98;flex-direction:row;align-items:center;gap:8px}
+  .cards td.chk::before{order:2;margin:0;text-transform:none;letter-spacing:0;font-size:13px}
+  .cards3 tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px}
+  .cards3 td{font-size:13.5px}.cards3 td.dup{display:none}.cards3 td.lead{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 6px}
+  .cards td.lead .small.muted{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .cards td.lead .small.muted.open{display:block}
+  .cards input.s,.cards input.m,.cards input[type=date],.cards input[type=number],.cards select{width:100%!important;max-width:none!important;box-sizing:border-box}
+  .cards .row{justify-content:flex-start!important;width:100%}
+  .cards td.n .row input{flex:1 1 0;min-width:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>X2D</h1>
+  <span id="conn" class="pill">…</span>
+  <span id="ver" class="small muted"></span>
+  <nav>
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="plan">Plan &amp; quote</button>
+    <button data-tab="sales">Sales</button>
+    <button data-tab="shops">Shops</button>
+    <button data-tab="buy">Buy list</button>
+    <button data-tab="spools">Spools</button>
+    <button data-tab="maint">Maintenance</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main>
+<div id="banner"></div>
+
+<section id="overview" class="on">
+  <div class="two">
+    <div>
+      <div id="printers"></div>
+      <div class="card"><h2>Filament by colour</h2>
+        <p class="small muted" style="margin-top:-6px">Open spools plus sealed rolls. Press + when you buy a roll. Loading a roll moves it from sealed to open by itself.</p>
+        <div class="tw"><table data-nocards><thead><tr><th>Colour</th><th class="n">Open</th><th class="n">Sealed</th><th class="n">Total</th><th class="n">Cost/kg</th><th></th><th></th></tr></thead><tbody id="colours"></tbody></table></div>
+        <div class="row" style="margin-top:12px">
+          <input type="text" id="newmat" placeholder="Material, e.g. PLA Basic" style="max-width:190px">
+          <input type="text" id="newcol" placeholder="Colour, e.g. Black" style="max-width:170px">
+          <input type="number" id="newcost" placeholder="price/roll (opt.)" class="m">
+          <button class="b" id="addroll">Add a sealed roll</button>
+        </div>
+      </div>
+      <div class="card" id="incomingcard" style="display:none"><h2>Not arrived yet</h2>
+        <p class="small muted" style="margin-top:-6px">Ordered rolls. They count for the buy list now and join your stock when you press Arrived.</p>
+        <div class="tw"><table data-nocards id="inctable"><thead><tr><th>Colour</th><th class="n">Rolls</th><th class="n">Paid</th><th></th></tr></thead><tbody id="incoming"></tbody></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>Reorder</h2><div id="reorder" class="small"></div></div>
+      <div class="card"><h2>Alerts</h2><div id="alerts"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="plan">
+  <div class="card"><h2>Quote a print</h2>
+    <p class="small muted" style="margin-top:-6px">Drop an <b>STL, OBJ or 3MF model</b> (e.g. from MakerWorld) for a quick estimate, or a <b>sliced .gcode.3mf</b> for exact numbers (Bambu Studio: slice, then File → Export → Export plate sliced file).</p>
+    <div class="row" style="margin-bottom:10px">
+      <label class="small">Pieces <input type="number" id="qqty" value="1" min="1" class="s"></label>
+      <label class="small">Your price per piece <input type="number" id="qprice" step="0.01" min="0" class="m"></label>
+      <label class="small">or one total for the order <input type="number" id="qflat" step="0.01" min="0" class="m"></label>
+      <label class="small">Customer <input type="text" id="qcust0" list="custlist" style="width:170px"></label><datalist id="custlist"></datalist>
+      <span id="qmem" class="small muted"></span>
+    </div>
+    <div class="row" id="qmodel" style="margin-bottom:10px;display:none">
+      <label class="small">Profile <select id="qprofile" style="width:auto"><option value="everyday">1 Everyday 0.20</option><option value="strong">2 Strong 0.20</option><option value="fine">3 Fine detail 0.12</option><option value="smooth">4 Smooth top 0.20</option><option value="draft">5 Fast draft 0.24</option><option value="outdoor">6 Outdoor ASA-CF 0.20</option></select></label>
+      <label class="small">Supports <select id="qsupports" style="width:auto"><option value="auto">auto</option><option value="on">on</option><option value="off">off</option></select></label>
+      <label class="small" id="qperl">Per plate <input type="number" id="qper" min="1" class="s" placeholder="auto"></label>
+      <span id="qcols" class="row"></span>
+    </div>
+    <label class="drop" id="qdrop">Drop an STL, OBJ, 3MF or sliced .gcode.3mf here, or click to choose<input type="file" id="qfile" accept=".3mf,.stl,.obj" hidden></label>
+    <div id="qout" style="margin-top:14px"></div>
+  </div>
+  <div class="card"><h2>Orders in the plan</h2>
+    <div id="ptotals" class="kpi"></div>
+    <div class="tw"><table><thead><tr><th></th><th>Order</th><th class="n">Pieces</th><th class="n">Per plate</th><th>Due</th><th class="n">Your price<div style="font-weight:400;text-transform:none;letter-spacing:0">per piece, or one total</div></th><th class="n">Plates</th><th class="n">Hours</th><th class="n">Cost/pc</th><th class="n">Suggest/pc</th><th>Finish</th><th></th></tr></thead><tbody id="orders"></tbody></table></div>
+    <p class="small muted">Edit pieces, pieces per plate, due date or price and press Enter. Add orders with the quote box above.</p>
+    <div class="row"><input type="text" id="pqcust" list="custlist" placeholder="Customer on the quote" style="max-width:220px"><button class="b primary" id="pqpdf">Quote PDF for ticked orders</button><span id="pqmsg" class="small muted"></span></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Advice</h2><ul class="advice" id="advice"></ul></div>
+    <div class="card"><h2>Filament for these orders</h2><div class="tw"><table><thead><tr><th>Colour</th><th class="n">Need</th><th class="n">Have</th><th class="n">Short</th></tr></thead><tbody id="pstock"></tbody></table></div></div>
+  </div>
+  <div class="card"><h2>Schedule</h2><div id="schedule"></div>
+    <p class="small muted">Assumes you start or swap plates between your day start and day end (Settings). Plates that finish at night wait until morning.</p></div>
+</section>
+
+<section id="sales">
+  <div class="card"><h2>Sales</h2>
+    <p class="small muted" style="margin-top:-6px">Invoices, quotes and sample lists per customer. Lines without a price say "to agree"; type every price, then Make invoice. Edit a cell and press Enter.</p>
+    <div class="kpi" id="stotals"></div>
+    <div class="row">
+      <input type="text" id="snewcust" list="scust" placeholder="Customer, e.g. ModernTeck B.V." style="max-width:240px">
+      <datalist id="scust"></datalist>
+      <input type="text" id="snewtitle" placeholder="Title (optional)" style="max-width:240px">
+      <button class="b" data-snew="invoice">New invoice</button><button class="b" data-snew="quote">New quote</button><button class="b" data-snew="samples">New samples list</button>
+    </div>
+    <div class="row seg" id="sfilter" style="margin-top:10px"><button class="b on" data-f="open">Open</button><button class="b" data-f="all">All</button></div>
+    <div id="smsg" class="small" style="margin-top:6px"></div>
+  </div>
+  <div id="sdocs"></div>
+</section>
+
+<section id="shops">
+  <div class="card"><h2>Shops</h2>
+    <p class="small muted" style="margin-top:-6px">Pieces you leave at shops to sell for you: what each costs you, how many are where, what sold, when and for how much.</p>
+    <div class="kpi" id="ctotals"></div>
+  </div>
+  <div class="card"><h2>Record</h2>
+    <div class="row seg" id="cmode">
+      <button class="b on" data-m="give">Give pieces</button><button class="b" data-m="sale">Sold</button><button class="b" data-m="return">Came back</button><button class="b" data-m="lost">Lost / broken</button><button class="b" data-m="payment">Payment received</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="cshop" style="max-width:220px"></select>
+      <select id="cprod" style="max-width:240px"></select>
+      <input type="number" id="cqty" class="s" placeholder="Pieces" min="1">
+      <input type="number" id="cprice" class="m" placeholder="Sell for (each)" step="0.01">
+      <input type="date" id="cdate" style="width:150px">
+      <input type="text" id="cnote" placeholder="Note (optional)" style="max-width:200px">
+      <button class="b primary" id="csave">Save</button>
+    </div>
+    <div id="chint" class="small muted" style="margin-top:6px"></div>
+    <div id="cmsg" class="small" style="margin-top:6px"></div>
+  </div>
+  <div id="cshops"></div>
+  <div class="card"><h2>Products</h2>
+    <p class="small muted" style="margin-top:-6px">Cost per piece comes from a quote (Plan &amp; quote → "Save as shop product") or type it. Edit cost or price and press Enter.</p>
+    <div class="tw"><table><thead><tr><th>Product</th><th class="n">Cost/pc</th><th class="n">Sell for</th><th class="n">You get</th><th class="n">Margin</th><th class="n">Sold</th><th class="n">Sell-through</th><th class="n">Days to sell</th><th class="n">Sold at</th><th class="n">Profit</th><th></th></tr></thead><tbody id="cprods"></tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="npname" placeholder="New product, e.g. Reindeer large" style="max-width:220px">
+      <input type="number" id="npcost" class="m" placeholder="Cost/pc" step="0.01">
+      <input type="number" id="npask" class="m" placeholder="Sell for" step="0.01">
+      <input type="number" id="npmin" class="m" placeholder="Print min/pc">
+      <button class="b" id="npadd">Add product</button>
+    </div>
+  </div>
+  <div class="card"><h2>Your shops</h2>
+    <div class="row">
+      <input type="text" id="nsname" placeholder="Shop, e.g. Chachacha" style="max-width:200px">
+      <input type="number" id="nspct" class="m" placeholder="Shop keeps %" step="0.5" style="width:130px">
+      <input type="text" id="nscontact" placeholder="Contact person" style="max-width:170px">
+      <input type="text" id="nsphone" placeholder="Phone" style="max-width:140px">
+      <input type="number" id="nsvisit" class="m" placeholder="Check every … days" style="width:170px">
+      <button class="b" id="nsadd">Add shop</button>
+    </div>
+    <p class="small muted">"Shop keeps %" is their cut of the selling price (consignment). Use 0 if they buy from you outright and enter your price as "Sell for".</p>
+  </div>
+  <div class="card"><h2>Recent</h2><div class="tw"><table data-nocards><thead><tr><th>Date</th><th>What</th><th class="n">Pieces</th><th class="n">Price</th><th></th></tr></thead><tbody id="cacts"></tbody></table></div></div>
+</section>
+
+<section id="buy">
+  <div class="card"><h2>Buy list</h2>
+    <p class="small muted" style="margin-top:-6px">Colours below your minimum, topped up to your target, plus what the orders in the plan need. Copy it into your Bambu cart or Aeropost order: nothing is bought for you.</p>
+    <div class="row" style="margin-bottom:12px">
+      <input type="text" id="bitext" placeholder="Type what to buy (e.g. 0.2 mm hotend)" style="max-width:260px">
+      <input type="text" id="bilink" placeholder="or paste a shop link" style="max-width:240px">
+      <input type="number" id="biqty" value="1" min="1" class="s" title="How many">
+      <input type="number" id="biprice" step="0.01" class="m" placeholder="price each">
+      <button class="b primary" id="biadd">Add</button><span id="bimsg" class="small"></span>
+    </div>
+    <div class="row" style="margin-bottom:10px"><label class="small"><input type="checkbox" id="buyplan" checked> include orders in the plan</label>
+      <button class="b" id="buycopy">Copy as text</button><a class="b" id="buycsv" href="/api/buy.csv?plan=1" style="text-decoration:none;color:inherit">Download CSV</a><span id="buymsg" class="small muted"></span></div>
+    <div class="tw"><table><thead><tr><th>Qty</th><th>Item</th><th>Code</th><th class="n">Have</th><th class="n">Orders need</th><th class="n">Est. cost</th><th>Why</th><th>Shop link</th><th></th></tr></thead><tbody id="buyrows"></tbody></table></div>
+  </div>
+</section>
+
+<section id="spools">
+  <div class="card"><h2>Spools</h2>
+    <p class="small muted" style="margin-top:-6px">Bambu rolls register from their RFID tag; Elegoo and other rolls from the sealed stock when you load them. To check accuracy, weigh a spool on a kitchen scale and type the reading under "Scale": the app learns from the difference.</p>
+    <p class="small muted">Dryness counts the hours a spool spends in air wetter than its material likes (the AMS humidity, or the room humidity in Settings when it's off the printer). An AMS drying cycle resets it; press "Dried" after using a filament dryer. Tick "box" for spools kept in a sealed dry box.</p>
+    <div class="tw"><table><thead><tr><th>Spool</th><th>Where</th><th class="n">Left</th><th class="n">AMS says</th><th>Dryness</th><th class="n">Cost/kg</th><th>Set grams left</th><th>Scale (with spool)</th><th></th></tr></thead><tbody id="spooltable"></tbody></table></div>
+    <div id="spoolmsg" class="small"></div>
+  </div>
+</section>
+
+<section id="maint">
+  <div id="mainttables"></div>
+</section>
+
+<section id="settings">
+  <div class="card" id="phonecard"><h2>Phone</h2>
+    <div class="row" style="align-items:flex-start;gap:20px">
+      <div class="qr" id="phoneqr"></div>
+      <div class="small" style="max-width:520px">
+        <p style="margin-top:0">Open the dashboard on your phone while it's on the same Wi-Fi as this laptop: scan the code with the camera, or type the address. The first time, it asks for the PIN.</p>
+        <p><b id="phoneurl">…</b><br>PIN: <b id="phonepin" style="font-size:18px;letter-spacing:.15em">…</b></p>
+        <div class="row"><label><input type="checkbox" id="phone_access"> Phone access on</label><button class="b small" id="newpin">New PIN</button></div>
+        <p class="muted">If the phone can't open it: on this laptop open Windows Security → Firewall → "Allow an app through firewall" and tick Python for Private networks, and make sure the Wi-Fi is set to a Private network.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="mirrorcard"><h2>From anywhere (view-only)</h2>
+    <p style="margin-top:0">See X2D on your phone from any network, even with this laptop off. The laptop puts a locked (encrypted) copy in your own free GitHub account whenever something changes; the link below opens it. Changes are still made here on the laptop.</p>
+    <div id="mirror_on" style="display:none"><div class="row" style="align-items:flex-start;gap:16px"><div class="qr" id="mirrorqr"></div><div style="flex:1;min-width:220px">
+      <p>Scan with your phone camera or open this link once on the phone, then add it to the home screen. Keep the link private: it holds the key.</p>
+      <p><a id="mirrorlink" href="#" target="_blank" rel="noopener" style="word-break:break-all"></a></p>
+      <p class="small muted" id="mirrorstat"></p>
+      <div class="row"><button class="b small" id="mirrorpush">Update now</button><button class="b small" id="mirrornewkey" title="Old links stop working">New link</button><button class="b small" id="mirroroff">Stop</button></div></div></div></div>
+    <div id="mirror_off"><ol class="small" style="padding-left:18px;margin:6px 0">
+      <li>No GitHub account yet? Make a free one at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>.</li>
+      <li><a id="mirror_tokenlink" href="#" target="_blank" rel="noopener"><b>Make a key on GitHub</b></a> (the boxes are already ticked): set <i>Expiration</i> to <b>No expiration</b>, scroll down, press <i>Generate token</i>, copy it.</li>
+      <li>Paste it here and press Connect.</li></ol>
+      <div class="row"><input type="password" id="mirror_token" placeholder="ghp_…" style="max-width:320px" autocomplete="off"><button class="b primary" id="mirror_connect">Connect</button></div></div>
+    <p class="small" id="mirror_msg"></p>
+  </div>
+  <div class="card"><h2>Printers</h2>
+    <div id="printerlist"></div>
+    <h3>Add or edit a printer</h3>
+    <div class="row" style="margin-bottom:12px"><button class="b" id="discover">Find printers on the network</button><span id="discout" class="small muted"></span></div>
+    <div class="form">
+      <label>Name</label><input type="text" id="pname" placeholder="Barky X2D">
+      <label>Model</label><select id="pmodel"><option>X2D</option><option>A2L</option><option>H2D</option><option>P2S</option><option>A1</option><option>Other</option></select>
+      <label>IP address</label><input type="text" id="ip" placeholder="192.168.x.x">
+      <label>Serial number</label><input type="text" id="serial">
+      <label>Access code</label><input type="password" id="code" placeholder="Settings → LAN Only on the printer (keep LAN Only off)">
+      <label>Enclosed (ASA, nylon, CF allowed)</label><div><input type="checkbox" id="penc" checked></div>
+      <label>Bed width × depth (mm)</label><div class="row"><input type="number" id="pbw" class="s" value="256"> × <input type="number" id="pbd" class="s" value="256"></div>
+      <label>Machine cost, landed (blank = from invoice)</label><input type="number" id="pmach" class="m">
+      <span></span><div class="row"><button class="b primary" id="saveprinter">Save and connect</button><button class="b" id="test">Test connection</button></div>
+    </div>
+    <div id="testout" class="small" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:12px"><button class="b" id="listfiles">Show print files on the printer</button><a class="small" href="/api/raw">Download the printer's raw status</a></div>
+    <div id="filesout" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card"><h2>Bambu account</h2>
+    <p class="small muted" style="margin-top:-6px">Linking gives exact grams per AMS slot for every print, also prints sent from MakerWorld or Handy and prints done while this laptop was off. Read-only; your password is used once and not stored.</p>
+    <div id="cloudstate" class="small" style="margin-bottom:10px"></div>
+    <div id="cloudform" class="form">
+      <label>Region</label><select id="cregion"><option value="global">Global (bambulab.com)</option><option value="china">China (bambulab.cn)</option></select>
+      <label>Email</label><input type="email" id="cemail">
+      <label>Password</label><input type="password" id="cpass">
+      <span></span><div><button class="b primary" id="clogin">Link account</button></div>
+      <label class="codeonly" style="display:none">Code from the email / 2FA</label><input type="text" id="ccode" class="codeonly" style="display:none" placeholder="6 digits">
+      <span class="codeonly" style="display:none"></span><div class="codeonly" style="display:none"><button class="b primary" id="csend">Confirm code</button></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="b" id="csync">Sync now</button><button class="b" id="cdevices">Add printers from my account</button><button class="b" id="clogout">Unlink</button><span id="cmsg" class="small muted"></span></div>
+  </div>
+
+  <div class="card"><h2>Costs</h2>
+    <div id="costsum" class="small" style="margin-bottom:12px"></div>
+    <div class="form">
+      <label>EUR → XCG</label><input type="number" step="0.0001" id="c_eur_xcg">
+      <label>Landed factor for new purchases (blank = last shipment)</label><input type="number" step="0.001" id="c_landed">
+      <label>Electricity (XCG per kWh)</label><input type="number" step="0.01" id="c_elec">
+      <label>Average watts: PLA / PETG / TPU</label><input type="number" id="c_wopen">
+      <label>Average watts: ASA / nylon / CF (heated chamber)</label><input type="number" id="c_whot">
+      <label>Machine lifetime (print hours)</label><input type="number" id="c_life">
+      <label>Maintenance parts per hour</label><input type="number" step="0.01" id="c_maint">
+      <label>Failure allowance % (until learned)</label><input type="number" step="0.1" id="c_fail">
+      <label>Bambu BTW refund (€189.94) received</label><div><input type="checkbox" id="c_btw"></div>
+    </div>
+    <h3>Price of a new roll (landed, per 1 kg)</h3><div class="form" id="rollprices"></div>
+    <h3>Parts and hardware</h3>
+    <p class="small muted" style="margin-top:-4px">Things you buy per pack and add to prints: key rings, chains, magnets, NFC stickers. Attach them to an invoice line or a planner order and their cost counts per piece.</p>
+    <div class="tw"><table data-nocards><thead><tr><th>Part</th><th class="n">Pack price</th><th class="n">Pieces per pack</th><th class="n">Each</th><th class="n" title="Pieces you have now. Goes up when you record a purchase, down when you mark pieces made on an invoice. Type a count to correct it.">On hand</th><th class="n" title="Pieces still needed for invoice lines not made yet">Needed</th><th>Note</th><th></th></tr></thead><tbody id="partrows"></tbody></table></div>
+    <div id="partbuys" class="small" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="npt_name" placeholder="New part, e.g. Split ring 15 mm" style="max-width:240px"><input type="number" step="0.01" id="npt_price" class="m" placeholder="Pack price"><input type="number" id="npt_qty" class="m" placeholder="Pieces"><button class="b" id="npt_add">Add part</button><span id="npt_msg" class="small"></span></div>
+    <h3>Pricing</h3>
+    <div class="form">
+      <label>Target profit per printer-hour</label><input type="number" step="0.5" id="p_target">
+      <label>Never below cost ×</label><input type="number" step="0.1" id="p_minmk">
+      <label>Bulk discount (100+ pieces) %</label><input type="number" id="p_bulk">
+      <label>One-off surcharge (1–3 pieces) %</label><input type="number" id="p_one">
+      <label>Minimum order</label><input type="number" id="p_minord">
+      <label>Round prices to</label><input type="number" step="0.05" id="p_round">
+      <label>OB % to add (0 = none)</label><input type="number" step="0.5" id="p_ob">
+    </div>
+    <h3>Add a shipment (to update the landed factor)</h3>
+    <div class="row"><input type="text" id="sh_name" placeholder="Name" style="max-width:200px"><input type="number" id="sh_goods" placeholder="Goods €" class="m"><input type="number" id="sh_over" placeholder="Freight+duties+fees XCG" style="max-width:200px"><button class="b" id="sh_add">Add</button></div>
+    <div id="shipments" class="small muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:14px"><button class="b primary" id="savecosts">Save costs</button></div>
+  </div>
+
+  <div class="card"><h2>Your business (on quotes)</h2>
+    <div class="form">
+      <label>Business name</label><input type="text" id="business_name" placeholder="e.g. Lavin 3D Curaçao">
+      <label>Address</label><input type="text" id="business_address">
+      <label>Phone</label><input type="text" id="business_phone">
+      <label>Email</label><input type="text" id="business_email">
+      <label>CRIB / KvK</label><input type="text" id="business_crib">
+      <label>Bank details (payment line)</label><input type="text" id="business_bank" placeholder="e.g. MCB 123456 · Lavin Menghani">
+      <label>Quote valid for (days)</label><input type="number" id="quote_valid_days" class="s">
+      <label>Terms</label><input type="text" id="quote_terms">
+      <span></span><div><button class="b primary" id="savebiz">Save</button></div>
+    </div>
+  </div>
+  <div class="card"><h2>Alerts and planner</h2>
+    <div class="form">
+      <label>Spool low below (g)</label><input type="number" id="spool_low_g">
+      <label>Colour low below (g, open + sealed)</label><input type="number" id="colour_low_g">
+      <label>Buy list tops a colour up to (g)</label><input type="number" id="colour_target_g">
+      <label>AMS humidity alert (%)</label><input type="number" id="humidity_alert_pct">
+      <label>… for nylon / CF / TPU (%)</label><input type="number" id="humidity_alert_hygro_pct">
+      <label>Non-RFID spool not from stock starts at (g)</label><input type="number" id="default_spool_g">
+      <label>Empty spool weight for the scale (g)</label><input type="number" id="spool_tare_g">
+      <label>Your day starts / ends (plate swaps)</label><div class="row"><input type="text" id="day_start" class="s"> – <input type="text" id="day_end" class="s"></div>
+      <label>Plate swap (minutes)</label><input type="number" id="plate_swap_min">
+      <label>Filament delivery time (days)</label><input type="number" id="buy_lead_days">
+      <label>Room humidity for open spools off the printer (%)</label><input type="number" id="room_humidity_pct">
+      <label>Windows notifications</label><div><input type="checkbox" id="windows_notifications"></div>
+      <label>Phone notifications (ntfy)</label><div><input type="checkbox" id="phone_push"> <span class="small muted">Free <b>ntfy</b> app → subscribe to <code id="topic"></code></span></div>
+      <span></span><div class="row"><button class="b primary" id="savealerts">Save</button><button class="b" id="notifytest">Send a test alert</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.0"};</script>
+<script>/* X2D view-only copy: answers the page's own /api calls from the encrypted snapshot the laptop puts in a GitHub gist.
+   The key sits after # in the link (never sent to any server) and is remembered on this phone. */
+(function(){
+  const C=window.X2D_COPY||{};
+  let key=(location.hash||'').slice(1);
+  try{if(key)localStorage.setItem('x2d_copy_key',key);else key=localStorage.getItem('x2d_copy_key')||''}catch(e){}
+  if(location.hash){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+  let SNAP=null,got=0,pending=null,fail='';
+  const b64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  const b64u=s=>b64(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+  async function gunzip(bytes){
+    if(window.DecompressionStream){const st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
+    if(!window.pako)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    return window.pako.ungzip(bytes)}
+  async function pull(){
+    if(!key)throw new Error('nokey');
+    const r=await fetch(C.api+'/gists/'+C.gist,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+    if(r.status===403||r.status===429)throw new Error('busy');
+    if(!r.ok)throw new Error('gist '+r.status);
+    const g=await r.json();const f=g.files&&g.files[C.file];if(!f)throw new Error('empty');
+    let txt=f.content;if(f.truncated){txt=await (await fetch(f.raw_url,{cache:'no-store'})).text()}
+    const all=b64(txt),k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']);
+    let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(0,12)},k,all.slice(12))}catch(e){throw new Error('badkey')}
+    return JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(plain))))}
+  async function fresh(){
+    if(SNAP&&Date.now()-got<90000)return SNAP;
+    if(!pending)pending=pull().then(s=>{SNAP=s;got=Date.now();fail='';return s},e=>{fail=e.message;if(SNAP)return SNAP;throw e}).finally(()=>{pending=null;bar()});
+    return pending}
+  const J=(o,st)=>new Response(JSON.stringify(o),{status:st||200,headers:{'Content-Type':'application/json'}});
+  const real=window.fetch.bind(window);
+  window.fetch=async function(u,o){
+    const url=String(u&&u.url||u);
+    if(!url.startsWith('/'))return real(u,o);
+    if(o&&o.method&&o.method.toUpperCase()!=='GET')return J({error:'This is the view-only copy. Make changes in X2D on the laptop.'},403);
+    let s;try{s=await fresh()}catch(e){return J({error:e.message},503)}
+    const p=url.split('?')[0];
+    if(p==='/api/state')return J(Object.assign({},s.state,{viewonly:true}));
+    if(p==='/api/plan')return s.plan?J(s.plan):J({error:'no plan in the copy'},404);
+    if(p==='/api/buy.txt')return new Response(s.buy_txt||'',{headers:{'Content-Type':'text/plain'}});
+    return J({error:'not in the view-only copy'},404)};
+  function ago(t){const m=Math.round((Date.now()/1000-t)/60);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
+  function bar(){
+    let b=document.getElementById('x2dcopybar');
+    if(!b){b=document.createElement('div');b.id='x2dcopybar';b.style.cssText='position:sticky;top:0;z-index:50;padding:8px 14px;font:13px/1.4 system-ui,sans-serif;background:#2b2a26;color:#f4f1ea;display:flex;gap:10px;flex-wrap:wrap;align-items:center';document.body&&document.body.prepend(b)}
+    if(!document.body)return;
+    if(!key){b.innerHTML='<b>X2D view-only copy</b><span>Open the link from the laptop (X2D → Settings → Phone → From anywhere) once on this phone.</span>';return}
+    if(fail==='badkey'){b.innerHTML='<b>X2D view-only copy</b><span>This link\'s key doesn\'t fit. Open the newest link from the laptop.</span>';return}
+    if(!SNAP){b.innerHTML='<b>X2D view-only copy</b><span>'+(fail?'Can\'t load the copy right now ('+fail+'). Try again in a minute.':'Loading…')+'</span>';return}
+    const old=Date.now()/1000-SNAP.made_at>2700;
+    b.innerHTML='<b>View-only copy</b><span>Laptop data from '+new Date(SNAP.made_at*1000).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})+' ('+ago(SNAP.made_at)+')'+(old?' · the laptop is probably off or asleep':'')+'</span>'+(fail&&fail!=='busy'?'<span style="opacity:.7">(refresh failed: '+fail+')</span>':'')}
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.documentElement.classList.add('viewonly');
+    const st=document.createElement('style');
+    st.textContent='.viewonly input:not([type=checkbox]),.viewonly select,.viewonly textarea{pointer-events:none;opacity:.85}.viewonly #phonecard,.viewonly #mirrorcard{display:none!important}';
+    document.head.appendChild(st);bar();fresh().catch(()=>{});setInterval(()=>{fresh().catch(()=>{});bar()},60000)});
+})();
+</script>
+<script>
+const $=s=>document.querySelector(s);
+let S=null,P=null,loaded=false,lastQuoteFile=null,lastQuote=null;const pickedOrders=new Set();
+const fmt=g=>g==null?'–':(Math.abs(g)>=100?Math.round(g).toLocaleString():(+g).toFixed(1))+' g';
+const money=x=>x==null?'–':(S?S.cost_summary.currency:'')+' '+(+x).toFixed(2);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sw=h=>`<span class="sw" style="background:#${esc(h||'888888')}"></span>`;
+const dt=ts=>ts?new Date(ts*1000).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'–';
+const dryTag=d=>!d?'':`<span class="drytag ${d.state}" title="${d.damp_h} of ${d.limit_h} damp hours">${d.state==='wet'?'dry it':d.state==='damp'?'damp '+Math.round(d.pct)+'%':'dry'}</span>`;
+async function download(url,body,fallbackName){const r=await fetch(url,{method:'POST',headers:{'X-App':'x2dfil','Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let m='failed';try{m=(await r.json()).error}catch(e){}throw new Error(m)}
+  const cd=r.headers.get('Content-Disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||fallbackName;
+  const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return name}
+async function post(url,body,raw){const r=await fetch(url,{method:'POST',headers:raw?{'X-App':'x2dfil'}:{'X-App':'x2dfil','Content-Type':'application/json'},body:raw?body:JSON.stringify(body||{})});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+function show(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='plan'||t==='buy')loadPlan()}
+function ago(ts){const s=Date.now()/1000-ts;if(s<60)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return new Date(ts*1000).toLocaleDateString()}
+const typing=el=>{const a=document.activeElement;return !!a&&el.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)};
+// phone: label each cell from its column header so wide tables can show as cards
+function cardify(){
+  document.querySelectorAll('.tw table').forEach(t=>{
+    const ths=[...t.querySelectorAll('thead th')];
+    if(ths.length<5||t.hasAttribute('data-nocards'))return;
+    t.classList.add('cards');if(ths.length<=6)t.classList.add('cards3');
+    const labels=ths.map(th=>((th.firstChild&&th.firstChild.nodeType===3?th.firstChild.textContent:th.textContent)||'').trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>{
+      if(tr.dataset.carded===String(tr.children.length)+tr.innerHTML.length)return;
+      [...tr.children].forEach((td,i)=>{
+        if(td.colSpan>1){td.classList.add('full','nolabel');return}
+        let lab=labels[i]||'';
+        if(!lab&&td.querySelector('input[type=checkbox]')&&td.children.length===1){lab='Tick for quote PDF';td.classList.add('chk')}
+        td.dataset.label=lab;
+        if(!lab)td.classList.add('nolabel');
+      });
+      const pref=['Order','Item','Spool','From spool','Colour','Task','Printer','Filament'];
+      const cells=[...tr.children];
+      const L=pref.map(p=>cells.find(td=>td.dataset.label===p)).find(Boolean)||cells.find(td=>td.dataset.label&&!td.classList.contains('n')&&!td.classList.contains('chk')&&!td.querySelector('input'));
+      if(L)L.classList.add('lead');
+      const F=cells.find(td=>td.dataset.label==='Filament');
+      if(L&&F&&F!==L&&t.classList.contains('cards3')){F.classList.add('dup');const d=F.querySelector('.sw');if(d&&!L.querySelector('.sw')){const c=d.cloneNode(true);c.classList.add('swdup');L.prepend(c)}}
+      tr.dataset.carded=String(tr.children.length)+tr.innerHTML.length;
+    });
+  });
+}
+let _cardq=false;
+new MutationObserver(()=>{if(_cardq)return;_cardq=true;requestAnimationFrame(()=>{_cardq=false;cardify()})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const n=e.target.closest('.cards td.lead .small.muted');if(n)n.classList.toggle('open')});
+
+function render(){
+  const pr=S.printers, any=pr.some(p=>p.connected);
+  const c=$('#conn');
+  if(!S.configured){c.className='pill warn';c.textContent='Not set up'}else if(any){c.className='pill ok';c.textContent=pr.filter(p=>p.connected).length+' printer'+(pr.length>1?'s':'')+' connected'}else{c.className='pill bad';c.textContent='Printer offline'}
+  $('#banner').innerHTML=!S.configured?'<div class="banner">First time: open <b>Settings</b>, press "Find printers", type the access code from the printer screen, then "Save and connect".</div>':(S.cloud.error?`<div class="banner">${esc(S.cloud.error)}</div>`:'');
+  if(!S.configured&&!loaded)show('settings');
+  $('#ver').textContent='v'+S.version;
+  if(!typing($('#printers'))){$('#printers').innerHTML=pr.map(renderPrinter).join('')||'';
+  document.querySelectorAll('.slotpick').forEach(s=>s.onchange=async()=>{if(!s.value)return;const t=s.options[s.selectedIndex].text;if(!confirm('Set '+t+' as the spool in this slot?')){s.value='';return}try{await post('/api/tray/assign',{pid:s.dataset.pid,gid:+s.dataset.gid,choice:s.value})}catch(e){alert(e.message)}s.blur();load()})}
+  // colours
+  if(!typing($('#colours').parentNode))$('#colours').innerHTML=S.colours.map(g=>`<tr><td>${sw(g.hex)}${esc(g.material)} <b>${esc(g.colour)}</b>${g.brand&&g.brand!=='Bambu'?' <span class="tag">'+esc(g.brand)+'</span>':''}${g.loaded?' <span class="tag">loaded</span>':''}${g.coming?' <span class="tag ok">+'+g.coming+' on the way</span>':''}</td><td class="n">${fmt(g.open_g)}</td><td class="n">${g.shelf_rolls}</td><td class="n"><b>${fmt(g.total_g)}</b></td><td class="n muted">${costOf(g)}</td><td>${g.low?'<span class="tag low">low</span>':''}</td><td class="n"><button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-h="${esc(g.hex)}" data-d="1">+</button> <button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-d="-1" ${g.shelf_rolls?'':'disabled'}>−</button></td></tr>`).join('');
+  {const inc=S.incoming||[];$('#incomingcard').style.display=inc.length?'':'none';
+   if(inc.length&&!typing($('#incoming').parentNode)){const orders=[...new Set(inc.map(i=>i.order||''))];
+    $('#incoming').innerHTML=orders.map(o=>{const its=inc.filter(i=>(i.order||'')===o);const n=its.reduce((a,i)=>a+i.qty,0);const eta=its.find(i=>i.eta)?.eta||'';
+      return `<tr><td colspan="3"><b>${esc(o||'Ordered')}</b> <span class="muted small">${n} roll${n>1?'s':''}${eta?' · expected '+esc(new Date(eta+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})):''}</span></td><td class="n"><button class="b small" data-arrorder="${esc(o)}">All arrived</button></td></tr>`+
+      its.map(i=>`<tr><td>${sw(i.hex)}${esc(i.material)} <b>${esc(i.colour)}</b>${i.code?' <span class="muted small">'+esc(i.code)+'</span>':''}${i.note?' <span class="tag">'+esc(i.note)+'</span>':''}</td><td class="n">${i.qty}</td><td class="n muted">${i.price_usd!=null?'$'+(+i.price_usd).toFixed(2):''}</td><td class="n" style="white-space:nowrap"><button class="b small" data-arr="${esc(i.id)}">Arrived</button> <button class="b small" data-incdel="${esc(i.id)}" title="Remove (cancelled)">×</button></td></tr>`).join('')}).join('');
+    document.querySelectorAll('[data-arr]').forEach(b=>b.onclick=async()=>{await post('/api/incoming/arrived',{id:b.dataset.arr});load()});
+    document.querySelectorAll('[data-arrorder]').forEach(b=>b.onclick=async()=>{if(!confirm('Move all rolls of this order into your stock?'))return;await post('/api/incoming/arrived',{order:b.dataset.arrorder});load()});
+    document.querySelectorAll('[data-incdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this roll from the list (cancelled or not coming)?'))return;await post('/api/incoming/remove',{id:b.dataset.incdel});load()});}}
+  document.querySelectorAll('#colours button').forEach(b=>b.onclick=async()=>{await post('/api/shelf',{material:b.dataset.m,colour:b.dataset.c,hex:b.dataset.h||'',delta:+b.dataset.d});load()});
+  const ro=S.buy;
+  $('#reorder').innerHTML=ro.length?'<ul>'+ro.map(r=>r.kind==='manual'?`<li>${r.rolls}× ${esc(r.text)}</li>`:`<li>${sw(r.hex)}${r.rolls}× ${esc(r.material)} ${esc(r.colour)} <span class="muted">(${fmt(r.have_g)} left)</span></li>`).join('')+'</ul>':'<span class="muted">Nothing low.</span>';
+  $('#alerts').innerHTML=S.alerts.length?S.alerts.slice(0,14).map(a=>`<div class="alert ${a.level}"><b>${esc(a.title)}</b><div class="small">${esc(a.body)}</div><div class="t">${ago(a.ts)}</div></div>`).join(''):'<span class="muted small">No alerts yet.</span>';
+  renderSpools();renderMaint();
+  $('#custlist').innerHTML=(S.customers||[]).map(c=>`<option value="${esc(c)}">`).join('');
+  if(!loaded){fillSettings();loaded=true}
+  renderCloud();renderPrinterList();
+}
+function costOf(g){return g.cost_per_kg!=null?(+g.cost_per_kg).toFixed(2):''}
+function renderPrinter(p){
+  const st=p.connected?'<span class="pill ok">online</span>':(p.configured?'<span class="pill bad">offline</span>':'<span class="pill warn">not set up</span>');
+  const j=p.job;let jobh='';
+  if(j){const pct=j.percent||0;
+    const rows=(j.filaments||[]).map(f=>`<tr><td>${sw(f.hex)}${esc(f.type)}</td><td>${f.spool?esc(f.spool)+' <span class="muted small">'+esc(f.where||'')+'</span>'+(f.dry&&f.dry!=='dry'?' <span class="drytag '+f.dry+'">'+(f.dry==='wet'?'dry it':'damp')+'</span>':''):'<span class="tag bad">no match</span>'}</td><td class="n">${fmt(f.need_g)}</td><td class="n">${fmt(f.so_far_g)}</td><td class="n">${fmt(f.have_g)}</td><td>${f.ok?'<span class="tag ok">enough</span>':'<span class="tag bad">short</span>'}</td></tr>`).join('');
+    const src=j.plan_source==='account'&&!j.cloud?'<span class="muted small">Needs from your Bambu account; grams are subtracted when the print ends.</span>':j.cloud==='waiting'?'<span class="muted small">Getting exact grams from your Bambu account…</span>':j.fetch==='pending'?'<span class="muted small">Reading the print file…</span>':j.fetch==='retrying'?`<span class="tag low">print file not found yet, still looking</span>`:j.fetch==='failed'?`<span class="tag low">print file not readable: grams will come from ${S.cloud.linked?'your Bambu account':'the AMS estimate'}</span>`:'<span class="muted small">Grams are subtracted when the print ends.</span>';
+    jobh=`<div style="margin:6px 0 14px"><div class="row" style="justify-content:space-between"><b>${esc(j.name)}</b><span class="muted small">${j.layer?('layer '+j.layer+(j.total_layers&&j.total_layers>=j.layer?' / '+j.total_layers:'')):''} · ${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div>${src}${rows?`<div class="tw"><table><thead><tr><th>Filament</th><th>From spool</th><th class="n">Needs</th><th class="n">So far</th><th class="n">Spool has</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:''}</div>`}
+  const pick=t=>(t.rfid||!(S.slot_choices||[]).length)?'':`<select class="slotpick" data-pid="${esc(p.id)}" data-gid="${t.gid}"><option value="">${t.spool_id?'Different spool…':'Which spool is this?'}</option>${S.slot_choices.map(c=>`<option value="${esc(c.value)}">${esc(c.text)}</option>`).join('')}</select>`;
+  const trays=p.trays.length?p.trays.map(t=>{if(t.unknown&&!t.spool_id)return `<div class="tray ${t.active?'active':''}"><div class="where">${esc(t.label)}${t.active?' · feeding':''}</div><div class="name"><span class="tag low">loaded, not identified</span></div><div class="small muted">No RFID read and no filament type set.</div>${pick(t)}</div>`;if(!t.present)return `<div class="tray"><div class="where">${esc(t.label)}</div><div class="muted" style="margin-top:6px">empty</div></div>`;const frac=Math.max(0,Math.min(1,(t.remaining_g||0)/(t.capacity_g||1000))),low=(t.remaining_g||0)<S.settings.spool_low_g;return `<div class="tray ${t.active?'active':''}"><div class="where">${esc(t.label)}${t.active?' · feeding':''}</div><div class="name">${sw(t.hex)}${esc(t.material)} ${esc(t.colour)}${dryTag(t.dry)}</div><div class="g">${fmt(t.remaining_g)}</div>${t.ams_estimate_g!=null?`<div class="small muted">AMS estimate ${fmt(t.ams_estimate_g)}</div>`:''}<div class="bar ${low?'low':''}"><i style="width:${frac*100}%"></i></div>${t.set_by_you?'<div class="small muted">spool set by you</div>':''}${pick(t)}</div>`}).join(''):'<span class="muted">Waiting for the printer…</span>';
+  const hum=(p.humidity||[]).map(h=>`${esc(h.label)} ${h.humidity_pct!=null?h.humidity_pct+'%':''}`).join(' · ');
+  return `<div class="card"><div class="printer-head"><b>${esc(p.name)}</b><span class="tag">${esc(p.model||'')}</span>${st}${p.state?'<span class="pill">'+esc(p.state.toLowerCase())+'</span>':''}<span class="small muted" style="margin-left:auto">${hum?'Humidity: '+hum:''}</span></div>${(!p.connected&&p.configured)?`<div class="banner" style="margin:8px 0">No live updates${p.offline_since?' since '+new Date(p.offline_since*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}. ${esc(p.error||'Trying to reconnect…')} ${j?'The print below is how it looked then. ':''}${S.cloud&&S.cloud.linked?'Grams are still taken from your Bambu account when prints finish.':''}</div>`:''}${jobh}<div class="grid">${trays}</div></div>`}
+function renderSpools(){
+  if(typing($('#spooltable')))return;
+  $('#spooltable').innerHTML=S.spools.map(sp=>`<tr><td>${sw(sp.hex)}${esc(sp.brand&&sp.brand!=='Bambu'?sp.brand+' ':'')}${esc(sp.material)} <b>${esc(sp.colour)}</b> ${sp.rfid?'<span class="tag">RFID</span>':''} ${sp.needs_check?'<span class="tag low">check weight</span>':''} ${sp.status==='empty'?'<span class="tag bad">empty</span>':''}</td><td class="small">${esc(sp.location_label||'Off the printer')}</td><td class="n"><b>${fmt(sp.remaining_g)}</b></td><td class="n muted">${sp.ams_estimate_g!=null?fmt(sp.ams_estimate_g):'–'}</td><td class="small">${(()=>{const d=S.dry[sp.id];if(!d||sp.status==='empty')return'';return dryTag(d)+` <span class="muted">${d.damp_h} / ${d.limit_h} h</span><div class="row" style="gap:6px;margin-top:3px"><button class="b small" data-dried="${sp.id}">Dried</button><label title="Kept in a sealed dry box"><input type="checkbox" data-box="${sp.id}" ${d.box?'checked':''}> box</label></div>`})()}</td><td class="n"><input class="s" type="number" step="0.01" value="${sp.cost_per_kg??''}" data-cost="${sp.id}"></td><td><div class="row"><input class="s" type="number" placeholder="g" id="set-${sp.id}"><button class="b small" data-a="set" data-id="${sp.id}">Set</button></div></td><td><div class="row"><input class="s" type="number" placeholder="g" id="scale-${sp.id}"><button class="b small" data-a="scale" data-id="${sp.id}">Set</button></div></td><td class="n"><button class="b small" data-a="empty" data-id="${sp.id}">Empty</button> <button class="b small" data-a="delete" data-id="${sp.id}">Remove</button></td></tr>`).join('')||'<tr><td colspan="9" class="muted">No spools yet. They appear when the printer reports its AMS.</td></tr>';
+  document.querySelectorAll('#spooltable button').forEach(b=>b.onclick=async()=>{const a=b.dataset.a,id=b.dataset.id;let body={id,action:a};
+    if(a==='set'||a==='scale'){const v=$(`#${a}-${id}`).value;if(v==='')return;body.value=+v}
+    if(a==='delete'&&!confirm('Remove this spool from the list?'))return;
+    try{const r=await post('/api/spool',body);$('#spoolmsg').innerHTML=r.calibration?`Weigh-in: the tracker counted ${fmt(r.calibration.tracked_used_g)} used, the scale says ${fmt(r.calibration.actual_used_g)} (×${r.calibration.ratio}). Filament correction is now ×${r.calibration.filament_factor}.`:''}catch(e){alert(e.message)}load()});
+  document.querySelectorAll('[data-dried]').forEach(b=>b.onclick=async()=>{await post('/api/dry',{id:b.dataset.dried,action:'dried'});load()});
+  document.querySelectorAll('[data-box]').forEach(i=>i.onchange=async()=>{await post('/api/dry',{id:i.dataset.box,action:'box',on:i.checked});load()});
+  document.querySelectorAll('#spooltable input[data-cost]').forEach(i=>i.onchange=async()=>{await post('/api/spool',{id:i.dataset.cost,action:'cost',value:i.value});load()});
+}
+function renderMaint(){
+  if(typing($('#mainttables')))return;
+  $('#mainttables').innerHTML=S.printers.map(p=>{const rows=(S.maintenance[p.id]||[]).map(t=>`<tr><td>${esc(t.label)}<div class="small muted">${esc(t.note)}</div></td><td class="n">${t.used} / ${t.interval} ${t.unit==='days'?'days':'h'}${t.unit==='wear_h'?' (CF ×3)':t.unit==='hot_h'?' (hot)':''}</td><td style="width:160px"><div class="bar ${t.due?'low':''}"><i style="width:${Math.min(100,t.pct)}%"></i></div></td><td>${t.due?'<span class="tag low">due</span>':''}</td><td class="n"><input class="s" type="number" placeholder="cost" id="mc-${p.id}-${t.id}"> <button class="b small" data-p="${esc(p.id)}" data-t="${t.id}">Done</button></td></tr>`).join('');
+    return `<div class="card"><h2>${esc(p.name)} maintenance</h2><div class="tw"><table><thead><tr><th>Task</th><th class="n">Since last time</th><th></th><th></th><th class="n">Mark done (+ parts cost)</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">Hours come from the prints the tracker sees. Parts costs you enter here teach the cost model what maintenance really costs per hour.</p></div>`}).join('')||'<div class="card muted">Add a printer first.</div>';
+  document.querySelectorAll('#mainttables button').forEach(b=>b.onclick=async()=>{await post('/api/maint/done',{printer:b.dataset.p,task:b.dataset.t,cost:$(`#mc-${b.dataset.p}-${b.dataset.t}`).value||0});load()});
+}
+function renderPrinterList(){
+  $('#printerlist').innerHTML=S.printers.length?'<div class="tw"><table><thead><tr><th>Printer</th><th>IP</th><th>Serial</th><th></th><th></th></tr></thead><tbody>'+S.printers.map(p=>`<tr><td><b>${esc(p.name)}</b> <span class="tag">${esc(p.model)}</span></td><td>${esc(p.ip||'–')}</td><td class="small">${esc(p.id)}</td><td>${p.connected?'<span class="tag ok">online</span>':'<span class="tag bad">offline</span>'}</td><td class="n"><button class="b small" data-edit="${esc(p.id)}">Edit</button> <button class="b small" data-rm="${esc(p.id)}">Remove</button></td></tr>`).join('')+'</tbody></table></div>':'<p class="muted small">No printer yet.</p>';
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const p=S.printers.find(x=>x.id===b.dataset.edit);$('#pname').value=p.name||'';$('#pmodel').value=p.model||'X2D';$('#ip').value=p.ip||'';$('#serial').value=p.id;$('#code').value='••••••••';$('#penc').checked=!!p.enclosed});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this printer? Its spools stay in your stock.'))return;await post('/api/printer/remove',{serial:b.dataset.rm});load()});
+}
+function renderCloud(){
+  const c=S.cloud;
+  $('#cloudstate').innerHTML=c.linked?`<span class="tag ok">linked</span> ${esc(c.email)} · last sync ${c.last_sync?ago(c.last_sync):'never'}`:`<span class="tag">not linked</span>`+(c.error?` <span class="tag bad">${esc(c.error)}</span>`:'');
+  $('#cloudform').style.display=c.linked?'none':'';
+}
+function fillSettings(){
+  const s=S.settings,c=S.costs;
+  for(const k of ['spool_low_g','colour_low_g','colour_target_g','humidity_alert_pct','humidity_alert_hygro_pct','default_spool_g','spool_tare_g','day_start','day_end','plate_swap_min','buy_lead_days','room_humidity_pct','business_name','business_address','business_phone','business_email','business_crib','business_bank','quote_valid_days','quote_terms'])$('#'+k).value=s[k]??'';
+  $('#phone_access').checked=!!s.phone_access;loadPhone();
+  $('#windows_notifications').checked=!!s.windows_notifications;$('#phone_push').checked=!!s.phone_push;$('#topic').textContent=s.ntfy_topic;
+  $('#c_eur_xcg').value=c.eur_xcg;$('#c_landed').value=c.landed_factor_new??'';$('#c_elec').value=c.electricity_xcg_kwh;$('#c_wopen').value=c.watts_open;$('#c_whot').value=c.watts_hot;$('#c_life').value=c.machine_lifetime_h;$('#c_maint').value=c.maintenance_per_h;$('#c_fail').value=c.failure_allowance_pct;$('#c_btw').checked=!!c.btw_refund_received;
+  const p=c.pricing;$('#p_target').value=p.target_profit_per_hour;$('#p_minmk').value=p.min_markup;$('#p_bulk').value=p.bulk_discount_pct;$('#p_one').value=p.one_off_markup_pct;$('#p_minord').value=p.min_order;$('#p_round').value=p.round_to;$('#p_ob').value=p.ob_pct;
+  const mats=[...new Set([...Object.keys(c.new_roll_xcg||{}),...S.colours.map(g=>g.material)])].sort();
+  $('#rollprices').innerHTML=mats.map(m=>`<label>${m==='*'?'Anything else':esc(m)}</label><input type="number" step="0.5" data-roll="${esc(m)}" value="${c.new_roll_xcg[m]??''}" class="m">`).join('');
+  $('#shipments').innerHTML='Shipments: '+c.shipments.map(s=>`${esc(s.name)} (goods €${s.goods_eur}, overhead XCG ${s.overhead_xcg})`).join('; ');
+  const cs=S.cost_summary;
+  $('#costsum').innerHTML=`Landed factor ×${cs.landed_factor} (freight, duties, OB and fees on top of the goods) · maintenance ${cs.currency} ${cs.maintenance_per_h}/h · failure allowance ${cs.failure_rate_pct}% · print-time correction ×${cs.time_factor} · filament correction ×${cs.filament_factor}<br>`+Object.values(cs.machine).map(m=>`${esc(m.name)}: machine ${cs.currency} ${m.cost} → ${m.per_hour}/h`).join(' · ')+`<br><span class="muted">Learned from ${cs.learn.prints} prints (${cs.learn.prints_failed} failed, ${cs.learn.hours} h), ${cs.learn.time_samples} timed prints and ${cs.learn.weigh_samples} weigh-ins.</span>`;
+}
+// ---------- shops (consignment)
+let cMode='give';
+const X=v=>v==null?'–':(+v).toFixed(2);
+function cErr(e){return String(e.message||e).replace(/^\w+Error: /,'')}
+function setOpts(sel,opts){const cur=sel.value;const html=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html;if(opts.some(o=>o[0]===cur))sel.value=cur}}
+function cHint(){const C=S.consign;if(!C)return;const sh=C.shops.find(x=>x.id===$('#cshop').value),pid=$('#cprod').value,pr=C.products.find(x=>x.id===pid);
+  const row=sh&&sh.rows.find(r=>r.product===pid);let h='';
+  if(cMode==='give'){h=pr?`Cost ${X(pr.cost)} each.`+(sh?` ${esc(sh.name)} keeps ${sh.shop_pct}%`+(pr.ask!=null?`: you get ${X(pr.ask*(1-sh.shop_pct/100))} of ${X(pr.ask)}.`:'.'):''):'';if(pr&&pr.ask!=null&&!$('#cprice').value)$('#cprice').placeholder='Sell for '+X(pr.ask)}
+  else if(cMode==='payment'){h=sh?`${esc(sh.name)} owes you ${X(sh.owed)}.`:''}
+  else{h=row?`${row.at_shop} at ${esc(sh.name)} now, asking ${X(row.ask)}.`:(sh&&pr?'None of these at this shop.':'');if(cMode==='sale'&&row)$('#cprice').placeholder='Sold for (each) '+X(row.ask)}
+  $('#chint').innerHTML=h}
+function cModeSet(m){cMode=m;document.querySelectorAll('#cmode .b').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#cprod').style.display=m==='payment'?'none':'';$('#cqty').style.display=m==='payment'?'none':'';
+  $('#cprice').style.display=(m==='return'||m==='lost')?'none':'';$('#cprice').value='';
+  $('#cprice').placeholder=m==='payment'?'Amount paid':m==='sale'?'Sold for (each)':'Sell for (each)';cHint()}
+document.querySelectorAll('#cmode .b').forEach(b=>b.onclick=()=>cModeSet(b.dataset.m));
+$('#cshop').onchange=cHint;$('#cprod').onchange=()=>{$('#cprice').value='';cHint()};
+$('#csave').onclick=async()=>{const m=$('#cmsg');const body={shop:$('#cshop').value,product:$('#cprod').value,qty:$('#cqty').value,date:$('#cdate').value,note:$('#cnote').value};
+  try{if(cMode==='give'){body.ask=$('#cprice').value;await post('/api/consign/give',body)}
+    else if(cMode==='payment'){await post('/api/consign/payment',{shop:body.shop,amount:$('#cprice').value,date:body.date,note:body.note})}
+    else{body.kind=cMode;body.price=$('#cprice').value;await post('/api/consign/record',body)}
+    m.innerHTML='<span class="tag ok">Saved.</span>';$('#cqty').value='';$('#cprice').value='';$('#cnote').value='';load()}catch(e){m.innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+$('#npadd').onclick=async()=>{try{await post('/api/consign/product',{name:$('#npname').value,cost:$('#npcost').value,ask:$('#npask').value,minutes:$('#npmin').value});['#npname','#npcost','#npask','#npmin'].forEach(i=>$(i).value='');load()}catch(e){alert(cErr(e))}};
+$('#nsadd').onclick=async()=>{try{await post('/api/consign/shop',{name:$('#nsname').value,shop_pct:$('#nspct').value,contact:$('#nscontact').value,phone:$('#nsphone').value,visit_days:$('#nsvisit').value});['#nsname','#nspct','#nscontact','#nsphone','#nsvisit'].forEach(i=>$(i).value='');load()}catch(e){alert(cErr(e))}};
+function renderShops(){const C=S.consign;if(!C)return;const t=C.totals;
+  if(!$('#cdate').value)$('#cdate').value=new Date().toISOString().slice(0,10);
+  $('#ctotals').innerHTML=`<div><b>${t.at_shop}</b><span>pieces at shops</span></div><div><b>XCG ${X(t.at_value)}</b><span>selling value there (cost ${X(t.at_cost)})</span></div><div><b>XCG ${X(t.owed)}</b><span>shops owe you</span></div><div><b>XCG ${X(t.profit_30d)}</b><span>profit, last 30 days</span></div><div><b>${t.avg_days!=null?t.avg_days+' d':'–'}</b><span>average days to sell</span></div>`;
+  setOpts($('#cshop'),C.shops.length?C.shops.map(x=>[x.id,x.name]):[['','Add a shop first']]);
+  setOpts($('#cprod'),C.products.length?C.products.map(x=>[x.id,x.name]):[['','Add a product first']]);
+  cHint();
+  if(!typing($('#cshops')))$('#cshops').innerHTML=C.shops.map(sh=>{const tt=sh.totals;
+    const due=sh.totals.at_shop>0?(sh.visit_due_in<=0?'<span class="tag low">time to check</span>':`<span class="muted small">check in ${sh.visit_due_in} d</span>`):'';
+    const rows=sh.rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.restock?` <span class="tag low">bring ~${r.restock} more</span>`:''}</td><td class="n"><b>${r.at_shop}</b></td><td class="n">${r.given}</td><td class="n">${r.sold}</td><td class="n">${r.avg_days!=null?r.avg_days+' d':'–'}</td><td class="n">${X(r.ask)}</td><td class="n">${r.avg_price!=null?X(r.avg_price)+(r.price_realised_pct!=null&&r.price_realised_pct!==100?' <span class="muted small">('+r.price_realised_pct+'%)</span>':''):'–'}</td><td class="n">${X(r.mine)}</td><td class="n">${r.oldest_days!=null&&r.at_shop>0?r.oldest_days+' d':'–'}</td></tr>`).join('');
+    return `<div class="card"><div class="shophead"><b>${esc(sh.name)}</b><span class="tag">keeps ${sh.shop_pct}%</span>${sh.contact||sh.phone?`<span class="muted small">${esc([sh.contact,sh.phone].filter(Boolean).join(' · '))}</span>`:''}${due}<span style="margin-left:auto" class="small">owes you <b>XCG ${X(sh.owed)}</b></span></div>
+      ${rows?`<div class="tw"><table><thead><tr><th>Product</th><th class="n">In shop</th><th class="n">Given</th><th class="n">Sold</th><th class="n">Days to sell</th><th class="n">Asking</th><th class="n">Sold for</th><th class="n">Your share</th><th class="n">Oldest there</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted small">Nothing given yet. Use Record → Give pieces.</p>'}
+      <div class="row" style="margin-top:10px"><button class="b small" data-cchk="${sh.id}">Counted, all correct</button><button class="b small" data-cpdf="${sh.id}" data-k="statement">Statement PDF</button><button class="b small" data-cpdf="${sh.id}" data-k="delivery">Delivery note PDF</button><span class="small muted">last checked ${esc(sh.last_check||'–')} · paid so far XCG ${X(sh.paid)}</span></div></div>`}).join('');
+  document.querySelectorAll('[data-cchk]').forEach(b=>b.onclick=async()=>{await post('/api/consign/checked',{shop:b.dataset.cchk});load()});
+  document.querySelectorAll('[data-cpdf]').forEach(b=>b.onclick=async()=>{let day='';if(b.dataset.k==='delivery'){day=prompt('Delivery note for pieces given on (YYYY-MM-DD):',new Date().toISOString().slice(0,10));if(!day)return}
+    try{await download('/api/consign/pdf',{shop:b.dataset.cpdf,kind:b.dataset.k,date:day},'note.pdf')}catch(e){alert(cErr(e))}});
+  if(!typing($('#cprods')))$('#cprods').innerHTML=C.products.map(p=>{const st=p.stats;
+    return `<tr><td><b>${esc(p.name)}</b>${p.minutes?` <span class="muted small">${Math.round(p.minutes)} min</span>`:''}${st.restock?'':''}</td><td class="n"><input class="m" type="number" step="0.01" data-cp="${p.id}" data-k="cost" value="${p.cost??''}"></td><td class="n"><input class="m" type="number" step="0.01" data-cp="${p.id}" data-k="ask" value="${p.ask??''}"></td><td class="n">${X(p.mine_at_ask)}</td><td class="n">${p.margin_at_ask!=null?`<span class="tag ${p.margin_at_ask>0?'ok':'bad'}">${X(p.margin_at_ask)}</span>`:'–'}</td><td class="n">${st.sold} / ${st.given}</td><td class="n">${st.sell_through_pct!=null?st.sell_through_pct+'%':'–'}</td><td class="n">${st.avg_days!=null?st.avg_days+' d':'–'}</td><td class="n">${st.price_realised_pct!=null?st.price_realised_pct+'%':'–'}</td><td class="n">${st.sold?X(st.profit)+(st.profit_per_hour!=null?' <span class="muted small">'+X(st.profit_per_hour)+'/h</span>':''):'–'}</td><td class="n"><button class="b small" data-cdel="product" data-id="${p.id}" title="Remove">×</button></td></tr>`}).join('')||'<tr><td colspan="11" class="muted">No products yet.</td></tr>';
+  document.querySelectorAll('[data-cp]').forEach(i=>i.onchange=async()=>{const p=C.products.find(x=>x.id===i.dataset.cp);try{await post('/api/consign/product',{id:p.id,name:p.name,[i.dataset.k]:i.value});load()}catch(e){alert(cErr(e))}});
+  const lab={given:'Given',sale:'Sold',return:'Came back',lost:'Lost / broken',paid:'Payment'};
+  if(!typing($('#cacts')))$('#cacts').innerHTML=C.activity.map(a=>`<tr class="cact"><td class="muted">${esc(a.date)}</td><td><b>${lab[a.kind]||a.kind}</b> ${esc(a.product_name)} <span class="muted">· ${esc(a.shop_name)}${a.note?' · '+esc(a.note):''}</span></td><td class="n">${a.qty??''}</td><td class="n">${a.price!=null?X(a.price):''}</td><td class="n"><button class="b small" data-cdel="${a.type}" data-id="${a.id}" title="Undo">×</button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nothing yet.</td></tr>';
+  document.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this?'))return;try{await post('/api/consign/delete',{kind:b.dataset.cdel,id:b.dataset.id});load()}catch(e){alert(cErr(e))}});
+}
+
+
+
+let partBuyOpen=null;
+function renderParts(){const rows=S.parts||[];if(typing($('#partrows'))||typing($('#partbuys')))return;
+  const fmtN=v=>v==null?'':(+v%1?(+v).toFixed(1):String(+v));
+  $('#partrows').innerHTML=rows.map(p=>`<tr><td><input type="text" data-pt="${p.id}|name" value="${esc(p.name)}"></td><td class="n"><input class="m" type="number" step="0.01" data-pt="${p.id}|pack_price" value="${p.pack_price??''}"></td><td class="n"><input class="m" type="number" data-pt="${p.id}|pack_qty" value="${p.pack_qty??''}" placeholder="how many?"></td><td class="n">${p.each!=null?X(p.each):`<span class="tag low">${p.pack_price==null?'price?':'pieces?'}</span>`}</td><td class="n"><input class="s" type="number" data-ptcount="${p.id}" value="${fmtN(p.on_hand)}" placeholder="count?" title="Pieces on hand now">${p.short?`<div><span class="tag bad">short ${fmtN(p.short)}</span></div>`:''}</td><td class="n">${p.needed?fmtN(p.needed):'<span class="muted">–</span>'}</td><td><input type="text" data-pt="${p.id}|note" value="${esc(p.note||'')}"></td><td class="n" style="white-space:nowrap"><button class="b small" data-ptbuy="${p.id}">Bought more</button> <button class="b small" data-ptdel="${p.id}" title="Remove">×</button></td></tr>${partBuyOpen===p.id?`<tr><td colspan="8"><div class="row" style="gap:6px"><b class="small">${esc(p.name)}:</b><input class="s" type="number" id="pb_packs" value="1" min="1" title="Packs"><span class="small muted">packs of</span><input class="s" type="number" id="pb_qty" value="${p.pack_qty??''}" placeholder="pcs"><span class="small muted">pieces at XCG</span><input class="s" type="number" step="0.01" id="pb_price" value="${p.pack_price??''}" placeholder="pack price"><span class="small muted">a pack, on</span><input type="date" id="pb_date" style="width:150px" value="${new Date().toISOString().slice(0,10)}"><button class="b primary small" id="pb_save">Add purchase</button><button class="b small" id="pb_cancel">Cancel</button><span id="pb_msg" class="small"></span></div></td></tr>`:''}`).join('')||'<tr><td colspan="8" class="muted">No parts yet.</td></tr>';
+  const buys=rows.flatMap(p=>(p.buys||[]).map(x=>Object.assign({part:p.name,pid:p.id},x))).sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+  const sp=S.parts_spent||{};
+  $('#partbuys').innerHTML=(buys.length?`<b>Bought</b> · this month XCG ${X(sp.month||0)} · all XCG ${X(sp.total||0)}<div class="tw"><table data-nocards style="margin-top:4px"><tbody>${buys.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.part)}</td><td class="n">${fmtN(x.packs)} × ${fmtN(x.pack_qty)} = <b>${fmtN(x.pieces)}</b> pcs</td><td class="n">${x.total!=null?'XCG '+X(x.total):'<span class="tag low">price?</span>'}</td><td class="muted">${esc(x.note||'')}</td><td class="n"><button class="b small" data-unbuy="${x.pid}|${x.id}" title="Remove this purchase">×</button></td></tr>`).join('')}</tbody></table></div>`:'<span class="muted">Press "Bought more" when you buy a part: the pieces go on hand and the price becomes the part\'s cost.</span>');
+  document.querySelectorAll('[data-ptbuy]').forEach(b=>b.onclick=()=>{partBuyOpen=partBuyOpen===b.dataset.ptbuy?null:b.dataset.ptbuy;renderParts()});
+  if($('#pb_cancel'))$('#pb_cancel').onclick=()=>{partBuyOpen=null;renderParts()};
+  if($('#pb_save'))$('#pb_save').onclick=async()=>{try{await post('/api/parts/buy',{id:partBuyOpen,packs:$('#pb_packs').value,pack_qty:$('#pb_qty').value,pack_price:$('#pb_price').value,date:$('#pb_date').value});partBuyOpen=null;load()}catch(e){$('#pb_msg').innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+  document.querySelectorAll('[data-ptcount]').forEach(i=>i.onchange=async()=>{try{await post('/api/parts/count',{id:i.dataset.ptcount,on_hand:i.value});load()}catch(e){alert(cErr(e))}});
+  document.querySelectorAll('[data-unbuy]').forEach(b=>b.onclick=async()=>{const [id,buy]=b.dataset.unbuy.split('|');if(!confirm('Remove this purchase? Its pieces come off what you have on hand.'))return;await post('/api/parts/unbuy',{id,buy});load()});
+  document.querySelectorAll('[data-pt]').forEach(i=>i.onchange=async()=>{const [id,k]=i.dataset.pt.split('|');try{await post('/api/parts/save',{id,[k]:i.value});load()}catch(e){alert(cErr(e))}});
+  document.querySelectorAll('[data-ptdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this part? It also comes off the lines that use it.'))return;await post('/api/parts/delete',{id:b.dataset.ptdel});load()});
+}
+$('#npt_add').onclick=async()=>{try{await post('/api/parts/save',{name:$('#npt_name').value,pack_price:$('#npt_price').value,pack_qty:$('#npt_qty').value});['#npt_name','#npt_price','#npt_qty'].forEach(i=>$(i).value='');$('#npt_msg').textContent='';load()}catch(e){$('#npt_msg').innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+const PU={};
+function partsUse(target,doc,id,rows){const key=target+'|'+doc+'|'+id;PU[key]=(rows||[]).map(r=>({id:r.id,qty:r.qty}));
+  const chips=(rows||[]).map((r,i)=>`<span class="tag" style="margin:2px 4px 0 0">${esc(r.name)}${r.qty!==1?' ×'+r.qty:''} · ${r.each!=null?X(r.each*r.qty):'cost?'} <a href="#" data-pudel="${key}|${i}" title="Remove" style="text-decoration:none">×</a></span>`).join('');
+  const opts=(S.parts||[]).filter(p=>!(rows||[]).some(r=>r.id===p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  return `<div class="small" style="margin-top:4px">${chips}${opts?`<select data-puadd="${key}" style="width:auto;max-width:220px;font-size:12px;padding:2px 6px"><option value="">+ part</option>${opts}</select>`:''}</div>`}
+async function puSave(key,list){const [target,doc,id]=key.split('|');try{await post('/api/parts/use',{target,doc,id,parts:list});load();if(target==='order')loadPlan()}catch(e){alert(cErr(e))}}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.puadd;if(!k||!e.target.value)return;const q=prompt('How many per piece?','1');if(!q){e.target.value='';return}puSave(k,[...PU[k],{id:e.target.value,qty:+q||1}])});
+document.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.pudel;if(!k)return;e.preventDefault();const i=+k.split('|').pop();const key=k.split('|').slice(0,3).join('|');const l=[...PU[key]];l.splice(i,1);puSave(key,l)});
+
+let sFilter='open';
+document.querySelectorAll('#sfilter .b').forEach(b=>b.onclick=()=>{sFilter=b.dataset.f;document.querySelectorAll('#sfilter .b').forEach(x=>x.classList.toggle('on',x===b));renderSales(true)});
+document.querySelectorAll('[data-snew]').forEach(b=>b.onclick=async()=>{const m=$('#smsg');try{await post('/api/sales/create',{kind:b.dataset.snew,customer:$('#snewcust').value,title:$('#snewtitle').value});$('#snewtitle').value='';m.innerHTML='<span class="tag ok">Added below.</span>';load()}catch(e){m.innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}});
+const sKind={invoice:['Invoice','inv'],quote:['Quote','quo'],samples:['Samples','smp']};
+const sStat={draft:'not invoiced yet',issued:'invoiced · not paid',paid:'paid',cancelled:'cancelled',sent:'sent',accepted:'accepted',declined:'declined',open:'open',done:'done'};
+function renderSales(force){const SA=S.sales;if(!SA)return;const t=SA.totals;
+  $('#stotals').innerHTML=`<div><b>XCG ${X(t.unpaid)}</b><span>invoiced, not paid yet</span></div><div><b>XCG ${X(t.drafts)}</b><span>in draft invoices</span></div><div><b>XCG ${X(t.quotes_open)}</b><span>open quotes</span></div><div><b>XCG ${X(t.paid_30d)}</b><span>paid, last 30 days</span></div><div><b>${t.to_make}</b><span>pieces still to make</span></div>`;
+  $('#scust').innerHTML=(S.customers||[]).map(c=>`<option value="${esc(c)}">`).join('');
+  if(!force&&typing($('#sdocs')))return;
+  const docs=SA.docs.filter(d=>sFilter==='all'||!['paid','declined','cancelled','done'].includes(d.status));
+  $('#sdocs').innerHTML=docs.map(sDoc).join('')||'<div class="card muted">Nothing open. Make an invoice, quote or samples list above.</div>';
+  document.querySelectorAll('[data-sl]').forEach(i=>{i.onchange=async()=>{const [doc,id,k]=i.dataset.sl.split('|');try{await post('/api/sales/line',{doc,id,[k]:i.value});load()}catch(e){alert(cErr(e));load()}};if(i.tagName==='INPUT')i.onkeydown=e=>{if(e.key==='Enter')i.blur()}});
+  document.querySelectorAll('[data-sd]').forEach(i=>i.onchange=async()=>{const [id,k]=i.dataset.sd.split('|');try{await post('/api/sales/update',{id,[k]:i.value});load()}catch(e){alert(cErr(e));load()}});
+  document.querySelectorAll('[data-sadd]').forEach(b=>b.onclick=async()=>{const id=b.dataset.sadd,c=b.closest('.sdoc');
+    const v=k=>{const el=c.querySelector('[data-new="'+k+'"]');return el?el.value:''};
+    try{await post('/api/sales/line',{doc:id,name:v('name'),qty:v('qty')||1,price:v('price'),note:v('note')});document.activeElement.blur();load()}catch(e){alert(cErr(e))}});
+  document.querySelectorAll('[data-sact]').forEach(b=>b.onclick=async()=>{const [act,id,x]=b.dataset.sact.split('|');
+    try{
+      if(act==='pdf'){await download('/api/sales/pdf',{id},'document.pdf');load();return}
+      if(act==='ldel'){if(!confirm('Remove this line?'))return;await post('/api/sales/line-delete',{doc:id,id:x})}
+      else if(act==='issue'){const d=SA.docs.find(z=>z.id===id);const miss=d.lines.filter(l=>l.price==null).map(l=>l.name);
+        if(!d.lines.length){alert('Add at least one line first.');return}
+        if(miss.length){alert('Type a price for: '+miss.join(', ')+'\n(or remove those lines), then press Make invoice again.');return}
+        if(!confirm('Make invoice for '+d.customer+', total XCG '+X(d.totals.total)+'?\nIt gets '+(d.number||'the next invoice number')+' and the PDF downloads.'))return;
+        await post('/api/sales/issue',{id});await download('/api/sales/pdf',{id},'invoice.pdf');load();return}
+      else if(act==='status'){await post('/api/sales/status',{id,status:x})}
+      else if(act==='toinv'){await post('/api/sales/to-invoice',{id})}
+      else if(act==='pay'){const d=SA.docs.find(z=>z.id===id);const a=prompt('Payment received (XCG):',d?Math.max(0,d.totals.balance).toFixed(2):'');if(!a)return;
+        const dt=prompt('Date (YYYY-MM-DD):',new Date().toISOString().slice(0,10));if(!dt)return;await post('/api/sales/payment',{doc:id,amount:a,date:dt})}
+      else if(act==='pdel'){if(!confirm('Remove this payment?'))return;await post('/api/sales/payment-delete',{doc:id,id:x})}
+      else if(act==='del'){if(!confirm('Delete this document?'))return;await post('/api/sales/delete',{id})}
+      load()}catch(e){alert(cErr(e))}});
+}
+function sDoc(d){const k=sKind[d.kind],t=d.totals,smp=d.kind==='samples',inv=d.kind==='invoice';
+  const locked=inv&&d.status!=='draft';const ro=locked?' disabled':'';
+  const rows=d.lines.map(l=>{const key=d.id+'|'+l.id;
+    return `<tr><td><input type="text" class="w" data-sl="${key}|name" value="${esc(l.name)}"${ro}><input type="text" class="w" style="margin-top:4px;font-size:12px;padding:4px 8px" data-sl="${key}|note" placeholder="note (optional)" value="${esc(l.note||'')}">${partsUse('sales',d.id,l.id,l.parts_rows)}</td>
+      <td class="n"><input class="q" type="number" min="1" data-sl="${key}|qty" value="${l.qty}"${ro}></td>
+      ${smp?`<td><select data-sl="${key}|stage">${['idea','printed','delivered'].map(s=>`<option${s===l.stage?' selected':''}>${s}</option>`).join('')}</select></td>`
+        :`<td class="n"><input class="p" type="number" step="0.01" min="0" data-sl="${key}|price" value="${l.price??''}" placeholder="to agree"${ro}></td><td class="n">${l.price!=null?X(l.price*l.qty):'<span class="tag low">to agree</span>'}</td>`}
+      ${inv?`<td class="n"><input class="q" type="number" min="0" data-sl="${key}|made" value="${l.made||0}"> <span class="muted small">/ ${l.qty}</span></td>`:''}
+      <td class="n">${locked?'':`<button class="b small" data-sact="ldel|${d.id}|${l.id}" title="Remove line">×</button>`}</td></tr>`}).join('');
+  const head=`<tr><th>Description</th><th class="n">Qty</th>${smp?'<th>Stage</th>':'<th class="n">Price each</th><th class="n">Total</th>'}${inv?'<th class="n">Made</th>':''}<th></th></tr>`;
+  const add=locked?'':`<tr><td><input type="text" class="w" data-new="name" placeholder="Add a line…"></td><td class="n"><input class="q" type="number" min="1" data-new="qty" placeholder="1"></td>${smp?'<td></td>':'<td class="n"><input class="p" type="number" step="0.01" data-new="price" placeholder="price"></td><td></td>'}${inv?'<td></td>':''}<td class="n"><button class="b small" data-sadd="${d.id}">Add</button></td></tr>`;
+  const sum=smp?`<div class="sum"><span>${t.pieces} pieces · ${d.lines.filter(l=>l.stage==='delivered').length} of ${d.lines.length} delivered</span></div>`
+    :`<div class="sum"><span>Subtotal XCG ${X(t.subtotal)}</span>${t.ob_pct?`<span>OB ${t.ob_pct}% XCG ${X(t.ob)}</span>`:''}<span><b>Total XCG ${X(t.total)}</b></span>${inv&&d.status!=='draft'?`<span>paid XCG ${X(t.paid)}</span><span><b>still to pay XCG ${X(Math.max(0,t.balance))}</b></span>`:''}${inv&&t.pieces?`<span class="muted">made ${t.made} / ${t.pieces}</span>`:''}${t.parts_cost?`<span class="muted">parts cost XCG ${X(t.parts_cost)}</span>`:''}${t.parts_missing.length?`<span class="tag low">pack price or size missing: ${esc(t.parts_missing.join(', '))}</span>`:''}</div>`;
+  let btn=inv&&d.status==='draft'?`<button class="b small primary" data-sact="issue|${d.id}">Make invoice (PDF)</button>`:`<button class="b small" data-sact="pdf|${d.id}">PDF</button>`;
+  if(inv&&d.status==='issued')btn+=`<button class="b small primary" data-sact="pay|${d.id}">Payment received</button><button class="b small" data-sact="status|${d.id}|draft" title="Unlock the prices to change them; the invoice keeps its number">Change invoice</button><button class="b small" data-sact="status|${d.id}|cancelled">Cancel</button>`;
+  if(d.kind==='quote'&&['draft','sent'].includes(d.status))btn+=`<button class="b small primary" data-sact="toinv|${d.id}">Accepted → make invoice</button><button class="b small" data-sact="status|${d.id}|declined">Declined</button>`;
+  if(smp)btn+=d.status==='open'?`<button class="b small" data-sact="status|${d.id}|done">All handed over</button>`:`<button class="b small" data-sact="status|${d.id}|open">Reopen</button>`;
+  if(!(inv&&d.number))btn+=`<button class="b small" data-sact="del|${d.id}">Delete</button>`;
+  const pays=inv&&d.payments.length?`<div class="small" style="margin-top:6px">Payments: ${d.payments.map(p=>`${esc(p.date)} XCG ${X(p.amount)} <button class="b small" data-sact="pdel|${d.id}|${p.id}" title="Remove">×</button>`).join(' · ')}</div>`:'';
+  const status=`<span class="tag ${d.status==='paid'||d.status==='accepted'?'ok':d.overdue?'bad':d.status==='draft'?'low':''}">${sStat[d.status]||d.status}${d.overdue?' · overdue':''}</span>`;
+  return `<div class="card sdoc"><div class="shophead"><span class="tag ${k[1]}">${k[0]}</span><b>${esc(d.number||'')}</b>
+    <input type="text" data-sd="${d.id}|customer" value="${esc(d.customer)}" style="max-width:220px;font-weight:600">
+    <input type="text" data-sd="${d.id}|title" value="${esc(d.title||'')}" placeholder="title" style="max-width:260px">${status}
+    ${d.due&&d.status==='issued'?`<span class="muted small">pay by ${esc(d.due)}</span>`:''}${t.missing_prices?`<span class="tag low">${t.missing_prices} price${t.missing_prices>1?'s':''} to agree</span>`:''}</div>
+    <div class="tw lines"><table><thead>${head}</thead><tbody>${rows}${add}</tbody></table></div>${sum}
+    <div class="row" style="margin-top:8px"><input type="text" data-sd="${d.id}|note" value="${esc(d.note||'')}" placeholder="Note on the PDF (optional)" style="flex:1;min-width:200px"></div>
+    <div class="row" style="margin-top:8px">${btn}</div>${pays}</div>`}
+
+async function load(){try{const r=await fetch('/api/state');S=await r.json();render();renderShops();renderSales();renderParts();renderMirror()}catch(e){$('#conn').className='pill bad';$('#conn').textContent='Tracker not running'}}
+setInterval(load,5000);load();
+
+// ---------- plan & quote
+async function loadPlan(){try{const r=await fetch('/api/plan');P=await r.json();renderPlan()}catch(e){}}
+function renderPlan(){
+  const cur=P.currency,t=P.totals;
+  $('#ptotals').innerHTML=`<div><b>${t.plates}</b><span>plates</span></div><div><b>${t.hours}</b><span>printer hours</span></div><div><b>${cur} ${t.cost.toFixed(2)}</b><span>cost</span></div><div><b>${cur} ${t.revenue.toFixed(2)}</b><span>agreed revenue</span></div>`;
+  if(!typing($('#orders')))$('#orders').innerHTML=P.lines.map(l=>`<tr><td><input type="checkbox" data-pick="${l.id}" ${pickedOrders.has(l.id)?'checked':''}></td><td><b>${esc(l.name)}</b>${l.estimated?' <span class="tag" title="From the model, not sliced: about ±20%">estimate</span>':''}${l.customer?'<div class="small muted">'+esc(l.customer)+'</div>':''}${l.note?'<div class="small muted">'+esc(l.note)+'</div>':''}${partsUse('order','-',l.id,l.parts)}<div class="small">${l.colours.map(c=>'<span style="white-space:nowrap;margin-right:6px">'+sw(c.hex)+esc(c.colour)+'</span>').join(' ')}</div></td><td class="n"><input class="s" type="number" value="${l.qty}" data-o="${l.id}" data-k="qty"></td><td class="n"><input class="s" type="number" value="${l.pieces_per_run}" data-o="${l.id}" data-k="pieces_per_run"></td><td><input type="date" value="${esc(l.due)}" data-o="${l.id}" data-k="due" style="width:140px"></td><td class="n" style="min-width:120px"><div class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><input class="s" type="number" step="0.01" min="0" placeholder="per pc" title="Price per piece" value="${l.price_per_piece??''}" data-o="${l.id}" data-k="price"><span class="small muted">/pc</span></div><div class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap;margin-top:4px"><input class="s" type="number" step="0.01" min="0" placeholder="or total" title="One flat price for the whole order" value="${l.price_total??''}" data-o="${l.id}" data-k="price_total"><span class="small muted">total</span></div><div class="small muted">${l.price_total?'= '+cur+' '+(+l.price).toFixed(2)+' per piece':(l.price?'= '+cur+' '+(l.price*l.qty).toFixed(2)+' total':'')}${l.price_from_memory?' · last price':''}</div></td><td class="n">${l.plates_total}</td><td class="n">${l.hours_total}</td><td class="n">${l.prices.cost_per_piece.toFixed(2)}</td><td class="n"><b>${l.prices.suggested_for_qty.toFixed(2)}</b>${l.prices.offered?`<div class="small ${l.prices.offered.verdict==='below cost'||l.prices.offered.verdict==='thin'?'':'muted'}">${l.prices.offered.verdict}, ${cur} ${l.prices.offered.profit_per_printer_hour}/h</div>`:''}</td><td class="small">${l.finish?dt(l.finish):'–'} ${l.late?'<span class="tag bad">late</span>':''}</td><td><button class="b small" data-del="${l.id}">×</button></td></tr>`).join('')||'<tr><td colspan="12" class="muted">No orders yet: quote a file above and press "Add to plan".</td></tr>';
+  document.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?pickedOrders.add(c.dataset.pick):pickedOrders.delete(c.dataset.pick)});
+  document.querySelectorAll('#orders input[data-o]').forEach(i=>i.onchange=async()=>{await post('/api/order/update',{id:i.dataset.o,[i.dataset.k]:i.value});loadPlan()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this order from the plan?'))return;await post('/api/order/delete',{id:b.dataset.del});loadPlan()});
+  $('#advice').innerHTML=P.advice.map(a=>`<li><b>${esc(a.text)}</b>${a.impact?`<div class="imp">${esc(a.impact)}</div>`:''}</li>`).join('')||'<li class="muted">Add orders to get advice.</li>';
+  $('#pstock').innerHTML=P.stock.map(r=>`<tr><td>${sw(r.hex)}${esc(r.material)} ${esc(r.colour)}</td><td class="n">${fmt(r.need_g)}</td><td class="n">${fmt(r.have_g)}</td><td class="n">${r.short_g?'<span class="tag bad">'+fmt(r.short_g)+'</span>':'<span class="tag ok">ok</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">–</td></tr>';
+  $('#schedule').innerHTML=P.printers.map(p=>`<h3>${esc(p.name)} <span class="small muted">· ${p.swaps} spool swaps · ${p.bed_changes} plate-type changes · ${p.night_idle_h} h idle at night</span></h3>`+(p.blocks.map(b=>`<div class="block ${b.overnight?'night':''}"><b>${esc(b.name)}</b> · ${b.plates} plate${b.plates>1?'s':''} · ${dt(b.start)} → ${dt(b.end)} ${b.overnight?'<span class="tag">overnight</span>':''} <span class="small muted">${b.colours.map(esc).join(', ')}</span></div>`).join('')||'<p class="muted small">Nothing planned.</p>')).join('')+(P.unschedulable.length?'<p class="tag bad">Can\'t print: '+P.unschedulable.map(u=>esc(u.name)+' ('+esc(u.reason)+')').join(', ')+'</p>':'');
+  renderBuy(P.buy);
+}
+function renderBuy(rows){
+  if(typing($('#buyrows')))return;
+  const cur=S?S.cost_summary.currency:'';
+  const link=r=>r.link?`<a class="lnk" href="${esc(r.link)}" target="_blank" rel="noopener">Open shop ↗</a>`:'';
+  $('#buyrows').innerHTML=rows.map(r=>r.kind==='manual'
+    ?`<tr><td><input class="s" type="number" min="1" value="${r.rolls}" data-bq="${r.id}"></td><td><b>${esc(r.text)}</b></td><td></td><td class="n">–</td><td class="n">–</td><td class="n">${r.est_cost!=null?cur+' '+r.est_cost.toFixed(2):'–'}</td><td class="small muted">${esc(r.reason)}</td><td class="small">${link(r)} <button class="b small" data-blink-item="${r.id}" data-cur="${esc(r.link||'')}">${r.link?'Edit':'Add link'}</button></td><td><button class="b small" data-brm="${r.id}">Bought / remove</button></td></tr>`
+    :`<tr><td><b>${r.rolls}×</b></td><td>${sw(r.hex)}${esc(r.brand?r.brand+' ':'')}${esc(r.material)} ${esc(r.colour)}</td><td>${esc(r.code||'')}</td><td class="n">${fmt(r.have_g)}</td><td class="n">${r.need_g?fmt(r.need_g):'–'}</td><td class="n">${cur} ${r.est_cost.toFixed(2)}</td><td class="small muted">${esc(r.reason)}</td><td class="small">${link(r)} <button class="b small" data-blink-key="${esc(r.key)}" data-cur="${esc(r.link||'')}">${r.link?'Edit':'Add link'}</button></td><td></td></tr>`).join('')||'<tr><td colspan="9" class="muted">Nothing to buy.</td></tr>';
+  document.querySelectorAll('[data-blink-key]').forEach(b=>b.onclick=async()=>{const u=prompt('Shop link for this filament (it stays for next time). Leave empty to remove.',b.dataset.cur);if(u===null)return;await post('/api/buy/link',{key:b.dataset.blinkKey,link:u});reloadBuy()});
+  document.querySelectorAll('[data-blink-item]').forEach(b=>b.onclick=async()=>{const u=prompt('Shop link',b.dataset.cur);if(u===null)return;await post('/api/buy/update',{id:b.dataset.blinkItem,link:u});reloadBuy()});
+  document.querySelectorAll('[data-brm]').forEach(b=>b.onclick=async()=>{await post('/api/buy/remove',{id:b.dataset.brm});reloadBuy()});
+  document.querySelectorAll('[data-bq]').forEach(i=>i.onchange=async()=>{await post('/api/buy/update',{id:i.dataset.bq,qty:i.value});reloadBuy()});
+}
+async function reloadBuy(){await load();if($('#buyplan').checked)await loadPlan();else renderBuy(S.buy)}
+$('#biadd').onclick=async()=>{const m=$('#bimsg');try{await post('/api/buy/add',{text:$('#bitext').value,link:$('#bilink').value,qty:$('#biqty').value,price:$('#biprice').value});
+  $('#bitext').value='';$('#bilink').value='';$('#biqty').value=1;$('#biprice').value='';m.textContent='';reloadBuy()}catch(e){m.innerHTML='<span class="tag bad">'+esc(e.message)+'</span>'}};
+$('#buyplan').onchange=async()=>{$('#buycsv').href='/api/buy.csv'+($('#buyplan').checked?'?plan=1':'');if($('#buyplan').checked)renderBuy(P?P.buy:[]);else renderBuy(S.buy)};
+$('#buycopy').onclick=async()=>{const t=await (await fetch('/api/buy.txt'+($('#buyplan').checked?'?plan=1':''))).text();try{await navigator.clipboard.writeText(t);$('#buymsg').textContent='Copied.'}catch(e){$('#buymsg').textContent=t}};
+
+$('#pqpdf').onclick=async()=>{const m=$('#pqmsg');const ids=[...pickedOrders];if(!ids.length){m.textContent='Tick the orders to put on the quote.';return}
+  m.textContent='Making the PDF…';try{const n=await download('/api/quote/pdf',{order_ids:ids,customer:$('#pqcust').value},'quote.pdf');m.textContent='Saved '+n+' to your Downloads.';load()}catch(e){m.innerHTML='<span class="tag bad">'+esc(e.message)+'</span>'}};
+$('#qcust0').onchange=async()=>{const c=$('#qcust0').value.trim();$('#qmem').textContent='';if(!c||!lastQuoteFile)return;
+  const r=await post('/api/price-memory',{customer:c,item:baseName(lastQuoteFile.name)});if(r.memory){$('#qmem').textContent=`Last time ${S.cost_summary.currency} ${(+r.memory.price).toFixed(2)}/pc (${new Date(r.memory.ts*1000).toLocaleDateString()})`;if(!$('#qprice').value){$('#qprice').value=r.memory.price;quote(lastQuoteFile)}}};
+const qd=$('#qdrop');
+['dragover','dragenter'].forEach(e=>qd.addEventListener(e,ev=>{ev.preventDefault();qd.classList.add('hover')}));
+['dragleave','drop'].forEach(e=>qd.addEventListener(e,()=>qd.classList.remove('hover')));
+qd.addEventListener('drop',ev=>{ev.preventDefault();if(ev.dataTransfer.files[0])quote(ev.dataTransfer.files[0])});
+$('#qfile').onchange=e=>{if(e.target.files[0])quote(e.target.files[0])};
+$('#qprice').oninput=()=>{if($('#qprice').value)$('#qflat').value=''};$('#qflat').oninput=()=>{if($('#qflat').value)$('#qprice').value=''};
+$('#qqty').onchange=$('#qprice').onchange=$('#qflat').onchange=$('#qprofile').onchange=$('#qsupports').onchange=$('#qper').onchange=()=>{if(lastQuoteFile)quote(lastQuoteFile)};
+let qColKeys=[];
+const baseName=n=>n.replace(/\.gcode\.3mf$|\.3mf$|\.stl$|\.obj$/i,'');
+function modelQuery(){return `&profile=${$('#qprofile').value}&supports=${$('#qsupports').value}${$('#qper').value?'&per_plate='+$('#qper').value:''}&colours=${qColKeys.map(encodeURIComponent).join(',')}`}
+function renderColPickers(est){
+  const opts=S.colours.map(g=>`${g.material}|${g.colour}`);
+  $('#qcols').innerHTML=est.colours.map((c,i)=>`<label class="small">${est.colours.length>1?'Filament '+(i+1):'Filament'} <select data-qc="${i}" style="width:auto">${opts.map(k=>`<option ${k===c.key?'selected':''}>${esc(k.replace('|',' '))}</option>`).join('')}${opts.includes(c.key)?'':`<option selected>${esc(c.key.replace('|',' '))}</option>`}</select></label>`).join('');
+  qColKeys=est.colours.map(c=>c.key);
+  document.querySelectorAll('[data-qc]').forEach(sel=>sel.onchange=()=>{const i=+sel.dataset.qc;const k=opts.find(k=>k.replace('|',' ')===sel.value)||qColKeys[i];qColKeys[i]=k;quote(lastQuoteFile)});
+}
+async function quote(f){if(lastQuoteFile!==f){qColKeys=[];$('#qper').value=''}lastQuoteFile=f;const o=$('#qout');o.textContent='Reading '+f.name+'…';
+  try{const qty=+$('#qqty').value||1,flat=$('#qflat').value,price=flat?'':$('#qprice').value;const buf=await f.arrayBuffer();
+  const pq=flat?'&price_total='+flat:(price?'&price='+price:'');
+  const isModel=/\.(stl|obj)$/i.test(f.name)||(/\.3mf$/i.test(f.name)&&!/\.gcode\.3mf$/i.test(f.name));
+  const mq=isModel?modelQuery():'';
+  const r=await post(`/api/quote?name=${encodeURIComponent(f.name)}&qty=${qty}${pq}${mq}`,buf,true);
+  const est=r.estimate;$('#qmodel').style.display=est?'':'none';if(est){renderColPickers(est);$('#qperl').style.display=est.multi_plate?'none':''}
+  const estBox=est?`<div class="banner" style="background:var(--bg);color:var(--ink);margin-bottom:12px"><b>Estimate from the model</b> (not sliced): usually within ±20%. ${est.calibration.samples?`Corrected from ${est.calibration.samples} sliced file${est.calibration.samples>1?'s':''} you quoted.`:'It gets more exact each time you quote a sliced file.'}<div class="small muted" style="margin-top:4px">${est.size_mm.join(' × ')} mm · ${est.volume_cm3} cm³ · ${esc(est.profile_label)} · ${est.layers} layers · supports ${est.supports.used?'added (≈ '+est.supports.grams+' g)':(est.supports.needed?'needed but off':'not needed')} · ${est.multi_plate?est.plates.length+' plates per set':est.fit_per_plate+' fit on a plate'}${est.colour_changes_per_piece?' · '+est.colour_changes_per_piece+' colour changes per piece':''}</div>${(est.warnings||[]).map(w=>`<div class="small" style="color:var(--warn)">${esc(w)}</div>`).join('')}</div>`:'';
+  const cur=S.cost_summary.currency,p=r.prices,c=r.run_cost;
+  const off=p.offered?`<div style="margin-top:8px">At ${cur} ${(+p.offered.price).toFixed(2)}: margin ${p.offered.margin_pct}% · ${cur} ${p.offered.profit_total.toFixed(2)} profit · ${cur} ${p.offered.profit_per_printer_hour}/printer-hour · <span class="tag ${p.offered.verdict==='good'?'ok':p.offered.verdict==='ok'?'':'bad'}">${p.offered.verdict}</span></div>`:'';
+  o.innerHTML=estBox+`<div class="kpi"><div><b>${cur} ${p.cost_per_piece.toFixed(2)}</b><span>cost per piece</span></div><div><b>${r.plates_total}</b><span>plate${r.plates_total>1?'s':''} (${r.pieces_per_run} per ${r.plates_per_run>1?'set':'plate'})</span></div><div><b>${r.hours_total} h</b><span>printer time</span></div><div><b>${cur} ${r.cost_total.toFixed(2)}</b><span>total cost</span></div></div>
+  <div class="small muted">Per ${r.plates_per_run>1?'set':'plate'}: filament ${cur} ${c.filament.toFixed(2)} · electricity ${c.electricity.toFixed(2)} · machine ${c.machine.toFixed(2)} · maintenance ${c.maintenance.toFixed(2)} · failure allowance ${c.failure_allowance.toFixed(2)} (${c.hours} h)</div>
+  <div class="price"><div><span>Floor (just above cost)</span><b>${cur} ${p.floor.toFixed(2)}</b></div><div><span>Bulk 100+</span><b>${cur} ${p.bulk.toFixed(2)}</b></div><div class="rec"><span>Recommended</span><b>${cur} ${p.recommended.toFixed(2)}</b></div><div><span>One-off (1–3)</span><b>${cur} ${p.one_off.toFixed(2)}</b></div><div><span>Order of ${qty} (suggested)</span><b>${cur} ${p.order_total.toFixed(2)}</b></div>${flat?`<div class="rec"><span>Your total for ${qty}</span><b>${cur} ${(+flat).toFixed(2)}</b></div>`:''}</div>${off}
+  <div class="tw"><table style="margin-top:10px"><thead><tr><th>Filament</th><th class="n">Per plate/set</th><th class="n">For ${qty}</th><th class="n">In stock</th></tr></thead><tbody>${r.colours.map(x=>`<tr><td>${sw(x.hex)}${esc(x.material)} ${esc(x.colour)}</td><td class="n">${fmt(x.per_run_g)}</td><td class="n">${fmt(x.per_run_g*r.runs)}</td><td class="n">${x.in_stock?fmt(x.have_g):'<span class="tag bad">not in stock</span>'}</td></tr>`).join('')}</tbody></table></div>
+  ${r.compatible.length?'':'<p><span class="tag bad">No printer can do this: '+esc(r.incompatible_reason)+'</span></p>'}
+  <div class="row" style="margin-top:12px"><input type="text" id="qcust" list="custlist" placeholder="Customer (optional)" style="max-width:220px" value="${esc($('#qcust0').value)}"><label class="small">Due <input type="date" id="qdue" style="width:150px"></label><button class="b primary" id="qadd">Add to plan</button><button class="b" id="qpdf">Quote PDF</button><button class="b" id="qprod">Save as shop product</button><span id="qpdfmsg" class="small muted"></span></div>`;
+  lastQuote={name:baseName(f.name),qty,price:flat?(+flat)/qty:(price?+price:p.suggested_for_qty),flat:flat?+flat:null,hours:r.hours_total};
+  $('#qpdf').onclick=async()=>{const m=$('#qpdfmsg');m.textContent='Making the PDF…';try{const n=await download('/api/quote/pdf',{customer:$('#qcust').value,lines:[{name:lastQuote.name,qty:lastQuote.qty,price:lastQuote.price,flat:lastQuote.flat}],hours:lastQuote.hours},'quote.pdf');m.textContent='Saved '+n+'.';load()}catch(e){m.innerHTML='<span class="tag bad">'+esc(e.message)+'</span>'}};
+  $('#qprod').onclick=async()=>{const nm=prompt('Product name for the Shops page:',baseName(f.name));if(!nm)return;
+    try{await post('/api/consign/product',{name:nm,cost:p.cost_per_piece.toFixed(2),ask:(flat?(+flat)/qty:(price?+price:p.recommended)).toFixed(2),minutes:Math.round(r.hours_total*60/qty),grams:r.colours.reduce((a,x)=>a+x.per_run_g*r.runs,0)/qty,colours:r.colours.map(x=>x.material+' '+x.colour),source:'quote'});
+      $('#qpdfmsg').innerHTML='<span class="tag ok">Saved on the Shops page.</span>';load()}catch(e){$('#qpdfmsg').innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+  $('#qadd').onclick=async()=>{await post(`/api/order/add?name=${encodeURIComponent(f.name)}&qty=${qty}${pq}&due=${$('#qdue').value}&customer=${encodeURIComponent($('#qcust').value)}${isModel?modelQuery():''}`,buf,true);o.innerHTML='<span class="tag ok">Added to the plan.</span>';lastQuoteFile=null;loadPlan()};
+  }catch(e){o.innerHTML=`<span class="tag bad">${esc(e.message)}</span>`}}
+
+// ---------- settings actions
+$('#discover').onclick=async()=>{const o=$('#discout');o.textContent='Listening for 7 seconds…';$('#discover').disabled=true;
+  try{const r=await post('/api/discover');if(!r.printers.length)o.innerHTML='No printer heard. Same Wi-Fi? Allow Python in the Windows firewall, or type the IP from the printer screen.';
+  else{o.innerHTML=r.printers.map((p,i)=>`<button class="b small" data-i="${i}">Use ${esc(p.name||p.model||'printer')} · ${esc(p.ip)}</button>`).join(' ');
+    const use=p=>{$('#ip').value=p.ip;$('#serial').value=p.serial;$('#pname').value=p.name||'';const m=(p.model||'').toUpperCase();$('#code').focus()};
+    o.querySelectorAll('button').forEach(b=>b.onclick=()=>use(r.printers[+b.dataset.i]));if(r.printers.length===1)use(r.printers[0])}}catch(e){o.textContent=e.message}$('#discover').disabled=false};
+$('#pmodel').onchange=()=>{$('#penc').checked=!$('#pmodel').value.startsWith('A')};
+$('#saveprinter').onclick=async()=>{if(!$('#ip').value.trim()||!$('#serial').value.trim()){$('#testout').innerHTML='<span class="tag bad">Fill in the IP address and serial number first.</span>';return}
+  await post('/api/printer',{serial:$('#serial').value,ip:$('#ip').value,access_code:$('#code').value,name:$('#pname').value,model:$('#pmodel').value,enclosed:$('#penc').checked,bed_w:$('#pbw').value,bed_d:$('#pbd').value,machine_xcg:$('#pmach').value});$('#testout').textContent='Saved. Testing…';await runTest();load()};
+$('#test').onclick=runTest;
+async function runTest(){const o=$('#testout');o.textContent='Testing (up to 20 s)…';
+  try{const r=await post('/api/test',{serial:$('#serial').value,ip:$('#ip').value,access_code:$('#code').value});
+  o.innerHTML=`<div>${r.mqtt_ok?'<span class="tag ok">OK</span>':'<span class="tag bad">failed</span>'} Live status: ${esc(r.mqtt_msg)}</div><div style="margin-top:6px">${r.ftp_ok?'<span class="tag ok">OK</span>':'<span class="tag low">failed</span>'} File access: ${esc(r.ftp_msg)}</div>`+(r.trays&&r.trays.length?'<div style="margin-top:6px">Printer reports: '+r.trays.map(t=>`${sw(t.hex)}${esc(t.label)} ${esc(t.material)}`).join(' · ')+'</div>':'')}catch(e){o.textContent=e.message}}
+$('#listfiles').onclick=async()=>{const o=$('#filesout');o.textContent='Reading the printer storage…';try{const r=await post('/api/files',{serial:$('#serial').value});o.innerHTML=r.files.length?'<table><tbody>'+r.files.slice(0,25).map(f=>`<tr><td>${esc(f.path)}</td><td class="n">${(f.size/1048576).toFixed(1)} MB</td><td>${f.mtime?new Date(f.mtime*1000).toLocaleString():''}</td></tr>`).join('')+'</tbody></table>':'No .3mf files on the printer storage.'}catch(e){o.textContent=e.message}};
+$('#clogin').onclick=async()=>{const m=$('#cmsg');m.textContent='Logging in…';try{const r=await post('/api/cloud/login',{email:$('#cemail').value,password:$('#cpass').value,region:$('#cregion').value});$('#cpass').value='';
+  if(r.status==='ok'){m.textContent='Linked.';load()}else{m.textContent=r.message||'Enter the code.';document.querySelectorAll('.codeonly').forEach(e=>e.style.display='');window._cmode=r.status}}catch(e){m.textContent=e.message}};
+$('#csend').onclick=async()=>{const m=$('#cmsg');try{await post(window._cmode==='tfa_needed'?'/api/cloud/tfa':'/api/cloud/code',{code:$('#ccode').value});m.textContent='Linked.';document.querySelectorAll('.codeonly').forEach(e=>e.style.display='none');load()}catch(e){m.textContent=e.message}};
+$('#csync').onclick=async()=>{const m=$('#cmsg');m.textContent='Syncing…';try{const r=await post('/api/cloud/sync');m.textContent=r.ok?`Done (${r.settled} print(s) added).`:r.error;load()}catch(e){m.textContent=e.message}};
+$('#cdevices').onclick=async()=>{const m=$('#cmsg');m.textContent='Reading your account and the network…';try{const r=await post('/api/cloud/devices');m.textContent=r.printers.map(p=>`${p.name} (${p.model||'?'}) ${p.ip?'at '+p.ip:'— IP not found: fill it in'}`).join('; ')||'No printers on the account.';load()}catch(e){m.textContent=e.message}};
+$('#clogout').onclick=async()=>{await post('/api/cloud/logout');load()};
+$('#savealerts').onclick=async()=>{const b={};for(const k of ['spool_low_g','colour_low_g','colour_target_g','humidity_alert_pct','humidity_alert_hygro_pct','default_spool_g','spool_tare_g','plate_swap_min','buy_lead_days','room_humidity_pct'])b[k]=+$('#'+k).value;b.day_start=$('#day_start').value;b.day_end=$('#day_end').value;b.windows_notifications=$('#windows_notifications').checked;b.phone_push=$('#phone_push').checked;await post('/api/settings',b);load()};
+$('#notifytest').onclick=()=>post('/api/notify-test');
+$('#savebiz').onclick=async()=>{const b={};for(const k of ['business_name','business_address','business_phone','business_email','business_crib','business_bank','quote_terms'])b[k]=$('#'+k).value;b.quote_valid_days=+$('#quote_valid_days').value||14;await post('/api/settings',b);loaded=false;load()};
+function renderMirror(){const m=S.mirror||{};if(!$('#mirrorcard'))return;
+  $('#mirror_tokenlink').href=m.token_url||'https://github.com/settings/tokens/new?scopes=gist,public_repo&description=X2D%20phone%20copy';
+  $('#mirror_on').style.display=m.connected?'':'none';$('#mirror_off').style.display=m.connected?'none':'';
+  if(m.connected){$('#mirrorlink').href=m.link;$('#mirrorlink').textContent=m.link;$('#mirrorqr').innerHTML=m.qr_svg||'';
+    const fresh=m.site_ready_at&&Date.now()/1000-m.site_ready_at<300;
+    $('#mirrorstat').textContent='GitHub account '+m.login+' · copy updated '+(m.last_push?dt(m.last_push):'not yet')+' (every ~2 min while something changes)'+(fresh?' · the page can take 1–2 minutes to appear the first time':'')}
+  $('#mirror_msg').innerHTML=m.last_error?'<span class="tag bad">'+esc(m.last_error)+'</span>':''}
+$('#mirror_connect').onclick=async()=>{$('#mirror_msg').textContent='Connecting to GitHub…';try{await post('/api/mirror/connect',{token:$('#mirror_token').value});$('#mirror_token').value='';$('#mirror_msg').innerHTML='<span class="tag ok">Connected. Open the link on your phone.</span>';load()}catch(e){$('#mirror_msg').innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+$('#mirrorpush').onclick=async()=>{$('#mirror_msg').textContent='Updating…';try{await post('/api/mirror/push',{});$('#mirror_msg').innerHTML='<span class="tag ok">Updated.</span>';load()}catch(e){$('#mirror_msg').innerHTML='<span class="tag bad">'+esc(cErr(e))+'</span>'}};
+$('#mirroroff').onclick=async()=>{if(!confirm('Stop updating the copy? The link keeps showing the last data.'))return;await post('/api/mirror/disconnect',{});load()};
+$('#mirrornewkey').onclick=async()=>{if(!confirm('Make a new link? The old link (and the phone that has it) stops working; you paste the GitHub key again.'))return;await post('/api/mirror/disconnect',{new_key:true});load()};
+async function loadPhone(){try{const r=await fetch('/api/phone');if(!r.ok){$('#phonecard').style.display='none';$('#mirrorcard').style.display='none';return}const j=await r.json();
+  $('#phoneurl').textContent=j.enabled?(j.url||'(no network found)'):'Phone access is off';$('#phonepin').textContent=j.enabled?j.pin:'–';$('#phoneqr').innerHTML=j.enabled&&j.qr_svg?j.qr_svg:''}catch(e){}}
+$('#phone_access').onchange=async()=>{await post('/api/settings',{phone_access:$('#phone_access').checked});setTimeout(loadPhone,1500)};
+$('#newpin').onclick=async()=>{if(!confirm('Make a new PIN? Phones that are logged in will need the new one.'))return;await post('/api/phone/newpin');loadPhone()};
+$('#savecosts').onclick=async()=>{const rolls={};document.querySelectorAll('[data-roll]').forEach(i=>{if(i.value!=='')rolls[i.dataset.roll]=+i.value});
+  await post('/api/costs',{eur_xcg:$('#c_eur_xcg').value,landed_factor_new:$('#c_landed').value,electricity_xcg_kwh:$('#c_elec').value,watts_open:$('#c_wopen').value,watts_hot:$('#c_whot').value,machine_lifetime_h:$('#c_life').value,maintenance_per_h:$('#c_maint').value,failure_allowance_pct:$('#c_fail').value,btw_refund_received:$('#c_btw').checked,new_roll_xcg:rolls,pricing:{target_profit_per_hour:$('#p_target').value,min_markup:$('#p_minmk').value,bulk_discount_pct:$('#p_bulk').value,one_off_markup_pct:$('#p_one').value,min_order:$('#p_minord').value,round_to:$('#p_round').value,ob_pct:$('#p_ob').value}});loaded=false;load()};
+$('#sh_add').onclick=async()=>{await post('/api/costs',{add_shipment:{name:$('#sh_name').value,goods_eur:$('#sh_goods').value,overhead_xcg:$('#sh_over').value}});loaded=false;load()};
+$('#addroll').onclick=async()=>{const m=$('#newmat').value.trim(),c=$('#newcol').value.trim();if(!m||!c)return;const cost=$('#newcost').value;await post('/api/shelf',{material:m,colour:c,delta:1,cost_per_kg:cost||null});$('#newmat').value='';$('#newcol').value='';$('#newcost').value='';load()};
+</script>
+</body>
+</html>
