@@ -65,6 +65,7 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px}
 a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
 .qr svg{width:180px;height:180px;border-radius:8px;background:#fff;padding:6px}
 .swdup{display:none}
+#colours tr.grp td{background:var(--bg);border-top:2px solid var(--line);padding-top:10px}
 .seg .b.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .sdoc .lines input.w{width:100%;min-width:180px}.sdoc .lines input.q{width:70px}.sdoc .lines input.p{width:90px}
 .sdoc .sum{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px;font-size:14px}.sdoc .sum b{font-size:16px}
@@ -132,7 +133,7 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
   <div class="two">
     <div>
       <div id="printers"></div>
-      <div class="card"><h2>Filament by colour</h2>
+      <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Filament by colour</h2><div class="seg row" id="colsort" style="gap:4px"><button class="b small" data-s="list">As now</button><button class="b small" data-s="group">By colour group</button></div></div>
         <p class="small muted" style="margin-top:-6px">Open spools plus sealed rolls. Press + when you buy a roll. Loading a roll moves it from sealed to open by itself.</p>
         <div class="tw"><table data-nocards><thead><tr><th>Colour</th><th class="n">Open</th><th class="n">Sealed</th><th class="n">Total</th><th class="n">Cost/kg</th><th></th><th></th></tr></thead><tbody id="colours"></tbody></table></div>
         <div class="row" style="margin-top:12px">
@@ -408,7 +409,7 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
 </section>
 </main>
 
-<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.0"};</script>
+<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.1"};</script>
 <script>/* X2D view-only copy: answers the page's own /api calls from the encrypted snapshot the laptop puts in a GitHub gist.
    The key sits after # in the link (never sent to any server) and is remembered on this phone. */
 (function(){
@@ -524,7 +525,14 @@ function render(){
   if(!typing($('#printers'))){$('#printers').innerHTML=pr.map(renderPrinter).join('')||'';
   document.querySelectorAll('.slotpick').forEach(s=>s.onchange=async()=>{if(!s.value)return;const t=s.options[s.selectedIndex].text;if(!confirm('Set '+t+' as the spool in this slot?')){s.value='';return}try{await post('/api/tray/assign',{pid:s.dataset.pid,gid:+s.dataset.gid,choice:s.value})}catch(e){alert(e.message)}s.blur();load()})}
   // colours
-  if(!typing($('#colours').parentNode))$('#colours').innerHTML=S.colours.map(g=>`<tr><td>${sw(g.hex)}${esc(g.material)} <b>${esc(g.colour)}</b>${g.brand&&g.brand!=='Bambu'?' <span class="tag">'+esc(g.brand)+'</span>':''}${g.loaded?' <span class="tag">loaded</span>':''}${g.coming?' <span class="tag ok">+'+g.coming+' on the way</span>':''}</td><td class="n">${fmt(g.open_g)}</td><td class="n">${g.shelf_rolls}</td><td class="n"><b>${fmt(g.total_g)}</b></td><td class="n muted">${costOf(g)}</td><td>${g.low?'<span class="tag low">low</span>':''}</td><td class="n"><button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-h="${esc(g.hex)}" data-d="1">+</button> <button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-d="-1" ${g.shelf_rolls?'':'disabled'}>−</button></td></tr>`).join('');
+  const cs=colSort();document.querySelectorAll('#colsort .b').forEach(x=>x.classList.toggle('on',x.dataset.s===cs));
+  const colRow=g=>`<tr><td>${sw(g.hex)}${esc(g.material)} <b>${esc(g.colour)}</b>${g.brand&&g.brand!=='Bambu'?' <span class="tag">'+esc(g.brand)+'</span>':''}${g.loaded?' <span class="tag">loaded</span>':''}${g.coming?' <span class="tag ok">+'+g.coming+' on the way</span>':''}</td><td class="n">${fmt(g.open_g)}</td><td class="n">${g.shelf_rolls}</td><td class="n"><b>${fmt(g.total_g)}</b></td><td class="n muted">${costOf(g)}</td><td>${g.low?'<span class="tag low">low</span>':''}</td><td class="n"><button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-h="${esc(g.hex)}" data-d="1">+</button> <button class="b small" data-m="${esc(g.material)}" data-c="${esc(g.colour)}" data-d="-1" ${g.shelf_rolls?'':'disabled'}>−</button></td></tr>`;
+  if(!typing($('#colours').parentNode)){
+    if(cs==='group'){const by={};S.colours.forEach(g=>{const c=colGroup(g.hex,g.colour);(by[c.k]=by[c.k]||{c,rows:[]}).rows.push(g)});
+      $('#colours').innerHTML=COLGROUPS.filter(k=>by[k]).map(k=>{const G=by[k];G.rows.sort((a,b)=>colLight(a.hex)-colLight(b.hex)||a.material.localeCompare(b.material));
+        const tot=G.rows.reduce((t,g)=>t+(+g.total_g||0),0);
+        return `<tr class="grp"><td colspan="7"><b>${G.c.name}</b> <span class="small muted">· ${G.rows.length} colour${G.rows.length>1?'s':''} · ${fmt(tot)} in total</span></td></tr>`+G.rows.map(colRow).join('')}).join('');}
+    else $('#colours').innerHTML=S.colours.map(colRow).join('');}
   {const inc=S.incoming||[];$('#incomingcard').style.display=inc.length?'':'none';
    if(inc.length&&!typing($('#incoming').parentNode)){const orders=[...new Set(inc.map(i=>i.order||''))];
     $('#incoming').innerHTML=orders.map(o=>{const its=inc.filter(i=>(i.order||'')===o);const n=its.reduce((a,i)=>a+i.qty,0);const eta=its.find(i=>i.eta)?.eta||'';
@@ -831,6 +839,28 @@ $('#clogout').onclick=async()=>{await post('/api/cloud/logout');load()};
 $('#savealerts').onclick=async()=>{const b={};for(const k of ['spool_low_g','colour_low_g','colour_target_g','humidity_alert_pct','humidity_alert_hygro_pct','default_spool_g','spool_tare_g','plate_swap_min','buy_lead_days','room_humidity_pct'])b[k]=+$('#'+k).value;b.day_start=$('#day_start').value;b.day_end=$('#day_end').value;b.windows_notifications=$('#windows_notifications').checked;b.phone_push=$('#phone_push').checked;await post('/api/settings',b);load()};
 $('#notifytest').onclick=()=>post('/api/notify-test');
 $('#savebiz').onclick=async()=>{const b={};for(const k of ['business_name','business_address','business_phone','business_email','business_crib','business_bank','quote_terms'])b[k]=$('#'+k).value;b.quote_valid_days=+$('#quote_valid_days').value||14;await post('/api/settings',b);loaded=false;load()};
+// colour table sort: "As now" or grouped by colour family (remembered on this device)
+const COLGROUPS=['black','grey','white','red','orange','brown','yellow','green','teal','blue','purple','pink','other'];
+const COLNAMES={black:'Black',grey:'Grey & silver',white:'White & cream',red:'Red',orange:'Orange',brown:'Brown & beige',yellow:'Yellow & gold',green:'Green',teal:'Teal & cyan',blue:'Blue',purple:'Purple',pink:'Pink',other:'Other'};
+function colSort(){try{return localStorage.getItem('x2d_colsort')||'list'}catch(e){return 'list'}}
+function colHSL(hex){const h=String(hex||'').replace('#','').slice(0,6);if(!/^[0-9a-fA-F]{6}$/.test(h))return null;
+  const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  let H=0,S=0;if(d){S=l>0.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return {h:H,s:S,l}}
+function colLight(hex){const c=colHSL(hex);return c?c.l:0.5}
+function colGroup(hex,name){const n=String(name||'').toLowerCase(),c=colHSL(hex);let k='other';
+  if(/black|charcoal/.test(n))k='black';else if(/white|ivory|cream/.test(n))k='white';else if(/silver|gr[ae]y|titan/.test(n))k='grey';
+  else if(/gold|bronze/.test(n))k=/bronze/.test(n)?'brown':'yellow';
+  else if(/beige|latte|tan\b|sand|cocoa|brown|wood|khaki/.test(n))k='brown';
+  else if(/cyan|teal|turquoise|aqua|mint/.test(n))k='teal';
+  else if(/pink|sakura|magenta|rose/.test(n))k='pink';
+  else if(c){const {h,s,l}=c;
+    if(s<0.12||l<0.08||l>0.94)k=l<0.2?'black':l>0.85?'white':'grey';
+    else if(h<15||h>=345)k=(l>0.7?'pink':'red');
+    else if(h<40)k=(l<0.45||s<0.45)?'brown':'orange';
+    else if(h<70)k=(l<0.4||s<0.35)?'brown':'yellow';
+    else if(h<165)k='green';else if(h<195)k='teal';else if(h<255)k='blue';else if(h<290)k='purple';else k='pink';}
+  return {k,name:COLNAMES[k]}}
+document.querySelectorAll('#colsort .b').forEach(b=>b.onclick=()=>{try{localStorage.setItem('x2d_colsort',b.dataset.s)}catch(e){};render()});
 function renderMirror(){const m=S.mirror||{};if(!$('#mirrorcard'))return;
   $('#mirror_tokenlink').href=m.token_url||'https://github.com/settings/tokens/new?scopes=gist,public_repo&description=X2D%20phone%20copy';
   $('#mirror_on').style.display=m.connected?'':'none';$('#mirror_off').style.display=m.connected?'none':'';
