@@ -147,6 +147,10 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
         <p class="small muted" style="margin-top:-6px">Ordered rolls. They count for the buy list now and join your stock when you press Arrived.</p>
         <div class="tw"><table data-nocards id="inctable"><thead><tr><th>Colour</th><th class="n">Rolls</th><th class="n">Paid</th><th></th></tr></thead><tbody id="incoming"></tbody></table></div>
       </div>
+      <div class="card" id="offerscard" style="display:none"><h2>Possible buys</h2>
+        <p class="small muted" style="margin-top:-6px">Rolls someone offered you, not ordered. They don't count for the buy list. Press Bought and the roll joins your stock at its price.</p>
+        <div class="tw"><table data-nocards id="offtable"><thead><tr><th>Colour</th><th class="n">Rolls</th><th class="n">Per roll</th><th></th></tr></thead><tbody id="offers"></tbody></table></div>
+      </div>
     </div>
     <div>
       <div class="card"><h2>Reorder</h2><div id="reorder" class="small"></div></div>
@@ -409,7 +413,7 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
 </section>
 </main>
 
-<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.4"};</script>
+<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.5"};</script>
 <script>/* X2D view-only copy: answers the page's own /api calls from the encrypted snapshot the laptop puts in a GitHub gist.
    The key sits after # in the link (never sent to any server) and is remembered on this phone. */
 (function(){
@@ -541,6 +545,14 @@ function render(){
     document.querySelectorAll('[data-arr]').forEach(b=>b.onclick=async()=>{await post('/api/incoming/arrived',{id:b.dataset.arr});load()});
     document.querySelectorAll('[data-arrorder]').forEach(b=>b.onclick=async()=>{if(!confirm('Move all rolls of this order into your stock?'))return;await post('/api/incoming/arrived',{order:b.dataset.arrorder});load()});
     document.querySelectorAll('[data-incdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this roll from the list (cancelled or not coming)?'))return;await post('/api/incoming/remove',{id:b.dataset.incdel});load()});}}
+  {const off=S.offers||[];$('#offerscard').style.display=off.length?'':'none';
+   if(off.length&&!typing($('#offers').parentNode)){const sel=[...new Set(off.map(i=>i.seller||''))];
+    const xcg=v=>'XCG '+(+v).toLocaleString('en-US',{maximumFractionDigits:2});
+    $('#offers').innerHTML=sel.map(sl=>{const its=off.filter(i=>(i.seller||'')===sl);const n=its.reduce((a,i)=>a+i.qty,0);const tot=its.reduce((a,i)=>a+i.qty*(i.price_xcg||0),0);
+      return `<tr class="grp"><td colspan="4"><b>${esc(sl||'Offered')}</b> <span class="muted small">${n} roll${n>1?'s':''}${tot?' · '+xcg(tot)+' if all':''}</span></td></tr>`+
+      its.map(i=>`<tr><td>${sw(i.hex)}${esc(i.material)} <b>${esc(i.colour)}</b>${i.code?' <span class="muted small">'+esc(i.code)+'</span>':''}${i.note?' <span class="tag">'+esc(i.note)+'</span>':''}</td><td class="n">${i.qty}</td><td class="n muted">${i.price_xcg!=null?xcg(i.price_xcg):''}</td><td class="n" style="white-space:nowrap"><button class="b small" data-offbuy="${esc(i.id)}">Bought</button> <button class="b small" data-offdel="${esc(i.id)}" title="Remove from the list">×</button></td></tr>`).join('')}).join('');
+    document.querySelectorAll('[data-offbuy]').forEach(b=>b.onclick=async()=>{await post('/api/offers/bought',{id:b.dataset.offbuy,qty:1});load()});
+    document.querySelectorAll('[data-offdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this from Possible buys?'))return;await post('/api/offers/remove',{id:b.dataset.offdel});load()});}}
   document.querySelectorAll('#colours button').forEach(b=>b.onclick=async()=>{await post('/api/shelf',{material:b.dataset.m,colour:b.dataset.c,hex:b.dataset.h||'',delta:+b.dataset.d});load()});
   const ro=S.buy;
   $('#reorder').innerHTML=ro.length?'<ul>'+ro.map(r=>r.kind==='manual'?`<li>${r.rolls}× ${esc(r.text)}</li>`:`<li>${sw(r.hex)}${r.rolls}× ${esc(r.material)} ${esc(r.colour)} <span class="muted">(${fmt(r.have_g)} left)</span></li>`).join('')+'</ul>':'<span class="muted">Nothing low.</span>';
