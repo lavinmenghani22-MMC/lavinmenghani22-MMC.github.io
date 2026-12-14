@@ -72,6 +72,35 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
 .tag.inv{background:#e6eefc;color:#1d4fb8}.tag.quo{background:#f3ecfb;color:#6b3fa0}.tag.smp{background:#fdf3e1;color:#8a5a00}
 .shophead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.shophead b{font-size:16px}
 .cact .muted{font-size:12.5px}
+
+/* print schedule */
+.slane{margin:4px 0 16px}.slane:last-child{margin-bottom:0}
+.slane-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.slane-h b{font-size:16px}.slane-h .muted{font-size:13px}
+.slane-h.over{background:var(--ok-bg);border-radius:8px}
+.sday{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:14px 0 4px}
+.sjob{display:grid;grid-template-columns:74px 1fr auto;gap:4px 12px;align-items:center;padding:10px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--panel)}
+.sjob[draggable=true]{cursor:grab}.sjob.dragging{opacity:.4}
+.sjob.drop-above{box-shadow:0 -3px 0 var(--accent)}.sjob.drop-below{box-shadow:0 3px 0 var(--accent)}
+.sjob.printing{border-color:var(--accent);background:var(--ok-bg)}
+.sjob.late{border-color:var(--warn)}
+.sjob .tm{font-variant-numeric:tabular-nums;line-height:1.25}.sjob .tm b{display:block;font-size:17px}.sjob .tm span{font-size:12.5px;color:var(--muted)}
+.sjob .ti{min-width:0}.sjob .ti>b{font-size:15px}.sjob .ti .small{margin-top:2px}
+.sjob .ac{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.sjob .ac .b{min-width:34px}
+.sgap{font-size:12.5px;color:#6b5bd2;margin:2px 0 2px 6px}
+.sdone{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sdone:last-child{border:0}
+.sdone .ti{flex:1;min-width:0}
+input[type=datetime-local]{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:100%}
+.sform{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.sform label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.sform label.w{grid-column:1/-1}.sform input,.sform select{color:var(--ink)}
+.ssrc{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.ssrc:last-child{border:0}.ssrc .ti{flex:1;min-width:0}
+@media (max-width:640px){
+  .sjob{grid-template-columns:62px 1fr;padding:10px 9px}
+  .sjob .ac{grid-column:1/-1;justify-content:flex-start}
+  .sjob .ac .b{flex:1 1 auto;padding:7px 8px}
+  .sjob .tm b{font-size:16px}
+}
 @media (max-width:640px){
   .swdup{display:inline-block}
   #shops .row>select,#shops .row>input{flex:1 1 40%;max-width:none!important;width:auto!important;min-width:0}
@@ -117,6 +146,7 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
   <span id="ver" class="small muted"></span>
   <nav>
     <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="sched">Schedule</button>
     <button data-tab="plan">Plan &amp; quote</button>
     <button data-tab="sales">Sales</button>
     <button data-tab="shops">Shops</button>
@@ -155,6 +185,42 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
     <div>
       <div class="card"><h2>Reorder</h2><div id="reorder" class="small"></div></div>
       <div class="card"><h2>Alerts</h2><div id="alerts"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="sched">
+  <div class="two">
+    <div>
+      <div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><h2 style="margin:0">Print schedule</h2><button class="b primary small" id="schaddbtn">+ Add a print</button></div>
+        <p class="small muted" style="margin:0 0 6px">Top to bottom. Times update by themselves (plate swaps included; prints only start between your day start and end in Settings). ↑ ↓ to reorder, or drag on the laptop.</p>
+        <div id="schlist"></div>
+      </div>
+      <div class="card" id="schdonecard" style="display:none"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Done</h2><button class="b small" id="schclear">Clear list</button></div><div id="schdone"></div></div>
+    </div>
+    <div>
+      <div class="card" id="schformcard"><h2 id="schformh">Add a print</h2>
+        <div class="sform">
+          <label class="w">What's printing *<input type="text" id="sf_title" placeholder="e.g. Karnivor coasters, 15 pcs"></label>
+          <label>Client<input type="text" id="sf_client" list="custlist"></label>
+          <label>Printer<select id="sf_lane"></select></label>
+          <label>Hours<input type="number" id="sf_h" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label>Minutes<input type="number" id="sf_m" min="0" max="59" step="5" inputmode="numeric" placeholder="0"></label>
+          <label>Pieces<input type="number" id="sf_qty" min="1" value="1" inputmode="numeric"></label>
+          <label>Plates<input type="number" id="sf_plates" min="1" value="1" inputmode="numeric"></label>
+          <label>Due<input type="date" id="sf_due"></label>
+          <label>Not before (optional)<input type="datetime-local" id="sf_nb"></label>
+          <label class="w">Filament / colours<input type="text" id="sf_col" placeholder="e.g. PETG Black + Jade White"></label>
+          <label class="w">Notes<input type="text" id="sf_notes"></label>
+        </div>
+        <div class="row" style="margin-top:12px" id="sfbtns"></div>
+        <div id="sfmsg" class="small muted" style="margin-top:6px"></div>
+      </div>
+      <div class="card" id="schsrccard" style="display:none"><h2>Not scheduled yet</h2>
+        <p class="small muted" style="margin-top:-6px">Open orders (Plan &amp; quote) and invoice lines not made yet. Add puts it at the end of the queue; check the hours.</p>
+        <div id="schsrc"></div></div>
+      <div class="card"><h2>Printers</h2><p class="small muted" style="margin-top:-6px">Plan for a printer that isn't connected yet (e.g. the A2L) by adding it here.</p>
+        <div class="row"><input type="text" id="schlanename" placeholder="Printer name" style="max-width:200px"><button class="b" id="schlaneadd">Add printer</button></div></div>
     </div>
   </div>
 </section>
@@ -413,7 +479,7 @@ a.lnk{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowra
 </section>
 </main>
 
-<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.6"};</script>
+<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.7"};</script>
 <script>/* X2D view-only copy: answers the page's own /api calls from the encrypted snapshot the laptop puts in a GitHub gist.
    The key sits after # in the link (never sent to any server) and is remembered on this phone. */
 (function(){
@@ -486,7 +552,7 @@ async function download(url,body,fallbackName){const r=await fetch(url,{method:'
   const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return name}
 async function post(url,body,raw){const r=await fetch(url,{method:'POST',headers:raw?{'X-App':'x2dfil'}:{'X-App':'x2dfil','Content-Type':'application/json'},body:raw?body:JSON.stringify(body||{})});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-function show(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='plan'||t==='buy')loadPlan()}
+function show(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='plan'||t==='buy')loadPlan();if(t==='sched'){loadSchedSrc();if(S)renderSched(true)}}
 function ago(ts){const s=Date.now()/1000-ts;if(s<60)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return new Date(ts*1000).toLocaleDateString()}
 const typing=el=>{const a=document.activeElement;return !!a&&el.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)};
 // phone: label each cell from its column header so wide tables can show as cards
@@ -749,7 +815,102 @@ function sDoc(d){const k=sKind[d.kind],t=d.totals,smp=d.kind==='samples',inv=d.k
     <div class="row" style="margin-top:8px"><input type="text" data-sd="${d.id}|note" value="${esc(d.note||'')}" placeholder="Note on the PDF (optional)" style="flex:1;min-width:200px"></div>
     <div class="row" style="margin-top:8px">${btn}</div>${pays}</div>`}
 
-async function load(){try{const r=await fetch('/api/state');S=await r.json();render();renderShops();renderSales();renderParts();renderMirror()}catch(e){$('#conn').className='pill bad';$('#conn').textContent='Tracker not running'}}
+
+// ---------------------------------------------------------------- print schedule
+let SCH_EDIT=null,SCH_SIG='',SCH_DRAG=null,SCH_SRC=[];
+const schT=ts=>new Date(ts*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+function schDay(ts){const d=new Date(ts*1000),t=new Date();t.setHours(0,0,0,0);const dd=new Date(d);dd.setHours(0,0,0,0);const n=Math.round((dd-t)/864e5);
+  const w=d.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});return n===0?'Today · '+w:n===1?'Tomorrow · '+w:n===-1?'Yesterday · '+w:w}
+const schWhen=ts=>{const d=schDay(ts);const f=d.split(' · ')[0];return (/^(Today|Tomorrow)$/.test(f)?f.toLowerCase():d)+' '+schT(ts)};
+const schDur=h=>{const m=Math.round((+h||0)*60);return (m>=60?Math.floor(m/60)+'h ':'')+(m%60?(m%60)+'m':'').trim()||'0m'};
+function schLanes(){return (S.schedule&&S.schedule.lanes)||[]}
+function renderSched(force){
+  const SC=S.schedule;if(!SC)return;
+  const sel=$('#sf_lane');const lv=sel.value;
+  if(!typing($('#schformcard'))){sel.innerHTML=schLanes().map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');if(lv)sel.value=lv}
+  const sig=JSON.stringify([SC.lanes.map(l=>[l.id,l.live&&l.live.percent]),SC.jobs.map(j=>[j.id,j.status,j.title,j.client,j.hours,j.qty,j.plates,j.due,j.colours,j.notes,j.lane,j.not_before,Math.round((j.start||0)/60),Math.round((j.end||0)/60)]),SC.done.map(j=>j.id)]);
+  if(!force&&(sig===SCH_SIG||SCH_DRAG))return;SCH_SIG=sig;
+  const multi=SC.lanes.length>1;
+  $('#schlist').innerHTML=SC.lanes.map(L=>{
+    const jobs=SC.jobs.filter(j=>j.lane===L.id);let lastDay='',prevEnd=null;
+    const live=L.live?`<span class="tag ok">printing now${L.live.name?': '+esc(L.live.name):''} · ${L.live.percent??'?'}% · ${schDur((L.live.minutes_left||0)/60)} left</span>`:'';
+    const head=`<div class="slane-h" data-lane="${esc(L.id)}"><b>${esc(L.name)}</b>${live}<span class="muted">${L.queued_hours?schDur(L.queued_hours)+' queued · ':''}free ${esc(schWhen(L.free_at))}</span></div>`;
+    const qd=jobs.filter(j=>j.status==='queued');
+    const rows=jobs.map(j=>{let pre='';const day=j.start?schDay(j.start):'';
+      if(day!==lastDay){pre+=`<div class="sday">${esc(day)}</div>`;lastDay=day}
+      else if(prevEnd&&j.start-prevEnd>3*3600)pre+=`<div class="sgap">☾ waits ${schDur((j.start-prevEnd)/3600)} (night)</div>`;
+      prevEnd=j.end;
+      const k=qd.indexOf(j);const pr=j.status==='printing';
+      const tags=[pr?'<span class="tag ok">printing</span>':'',j.late?'<span class="tag low">late for '+esc(new Date(j.due+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))+'</span>':(j.due?'<span class="tag">due '+esc(new Date(j.due+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))+'</span>':''),
+        j.overnight?'<span class="tag" title="runs into the night; take it off in the morning">overnight</span>':'',j.not_before?'<span class="tag" title="not before">📌 '+schT(j.not_before)+'</span>':''].join(' ');
+      const info=[j.client?esc(j.client):'',schDur(j.hours),j.qty>1?j.qty+' pcs':'',j.plates>1?j.plates+' plates':'',j.colours?esc(j.colours):''].filter(Boolean).join(' · ');
+      const ac=pr?`<button class="b small primary" data-sdone="${j.id}">✓ Done</button><button class="b small" data-sundo="${j.id}" title="Back in the queue (failed?)">↺</button>`
+        :`<button class="b small" data-smv="${j.id}" data-d="-1" ${k<=0?'disabled':''} title="Earlier">↑</button><button class="b small" data-smv="${j.id}" data-d="1" ${k>=qd.length-1?'disabled':''} title="Later">↓</button>`+
+         (multi?`<select class="b small" data-slane="${j.id}" style="width:auto;padding:3px 6px">${SC.lanes.map(l=>`<option value="${esc(l.id)}" ${l.id===j.lane?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`:'')+
+         `<button class="b small" data-sstart="${j.id}" title="It's on the printer now">▶ Start</button><button class="b small" data-sdone="${j.id}" title="Already printed">✓</button>`;
+      return pre+`<div class="sjob${pr?' printing':''}${j.late?' late':''}" ${pr?'':'draggable="true"'} data-id="${j.id}" data-lane="${esc(j.lane)}">
+        <div class="tm"><b>${j.start?schT(j.start):'–'}</b><span>→ ${j.end?schT(j.end):'–'}${j.end&&j.start&&schDay(j.end)!==schDay(j.start)?' +1d':''}</span></div>
+        <div class="ti"><b>${esc(j.title)}</b> ${tags}<div class="small muted">${info}</div>${j.notes?`<div class="small">${esc(j.notes)}</div>`:''}</div>
+        <div class="ac">${ac}<button class="b small" data-sedit="${j.id}" title="Edit">✎</button><button class="b small" data-sdel="${j.id}" title="Remove">×</button></div></div>`}).join('');
+    return `<div class="slane">${multi||SC.lanes.length?head:''}${rows||'<p class="small muted" style="margin:10px 0">Nothing queued. Add a print, or pick one from your orders.</p>'}</div>`}).join('');
+  $('#schdonecard').style.display=SC.done.length?'':'none';
+  $('#schdone').innerHTML=SC.done.map(j=>`<div class="sdone"><div class="ti"><b>${esc(j.title)}</b> <span class="small muted">${j.client?esc(j.client)+' · ':''}${j.done_at?schDay(j.done_at).split(' · ')[0]+' '+schT(j.done_at):''}</span></div><button class="b small" data-sundo="${j.id}" title="Back in the queue">↺</button><button class="b small" data-sdel="${j.id}">×</button></div>`).join('');
+  const P_=(u,b)=>post('/api/schedule/'+u,b).then(()=>load()).catch(e=>alert(e.message));
+  document.querySelectorAll('[data-smv]').forEach(b=>b.onclick=()=>P_('move',{id:b.dataset.smv,delta:+b.dataset.d}));
+  document.querySelectorAll('[data-slane]').forEach(s=>s.onchange=()=>P_('move',{id:s.dataset.slane,lane:s.value}));
+  document.querySelectorAll('[data-sstart]').forEach(b=>b.onclick=()=>P_('start',{id:b.dataset.sstart}));
+  document.querySelectorAll('[data-sdone]').forEach(b=>b.onclick=()=>P_('done',{id:b.dataset.sdone}));
+  document.querySelectorAll('[data-sundo]').forEach(b=>b.onclick=()=>P_('undo',{id:b.dataset.sundo}));
+  document.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{if(confirm('Remove this print from the schedule?'))P_('delete',{id:b.dataset.sdel})});
+  document.querySelectorAll('[data-sedit]').forEach(b=>b.onclick=()=>schEdit(b.dataset.sedit));
+  // drag and drop (laptop): drop on a job = before/after it; on a printer heading = end of that printer
+  document.querySelectorAll('.sjob[draggable=true]').forEach(el=>{
+    el.addEventListener('dragstart',e=>{SCH_DRAG=el.dataset.id;el.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',SCH_DRAG)}catch(_){}});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');SCH_DRAG=null;document.querySelectorAll('.drop-above,.drop-below,.over').forEach(x=>x.classList.remove('drop-above','drop-below','over'))})});
+  document.querySelectorAll('.sjob').forEach(el=>{
+    el.addEventListener('dragover',e=>{if(!SCH_DRAG||el.dataset.id===SCH_DRAG||el.classList.contains('printing'))return;e.preventDefault();const r=el.getBoundingClientRect();const below=e.clientY>r.top+r.height/2;el.classList.toggle('drop-below',below);el.classList.toggle('drop-above',!below)});
+    el.addEventListener('dragleave',()=>el.classList.remove('drop-above','drop-below'));
+    el.addEventListener('drop',e=>{e.preventDefault();if(!SCH_DRAG)return;const below=el.classList.contains('drop-below');el.classList.remove('drop-above','drop-below');
+      let before=el.dataset.id;if(below){const sib=[...document.querySelectorAll('.sjob')].filter(x=>x.dataset.lane===el.dataset.lane);const i=sib.indexOf(el);before=sib[i+1]?sib[i+1].dataset.id:null}
+      const id=SCH_DRAG;SCH_DRAG=null;if(before===id)return;P_('move',{id,lane:el.dataset.lane,before})})});
+  document.querySelectorAll('.slane-h').forEach(el=>{
+    el.addEventListener('dragover',e=>{if(!SCH_DRAG)return;e.preventDefault();el.classList.add('over')});
+    el.addEventListener('dragleave',()=>el.classList.remove('over'));
+    el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const id=SCH_DRAG;SCH_DRAG=null;if(id)P_('move',{id,lane:el.dataset.lane,to:'bottom'})})});
+}
+function schFormBtns(){
+  $('#sfbtns').innerHTML=SCH_EDIT?`<button class="b primary" id="sfsave">Save</button><button class="b" id="sfcancel">Cancel</button>`
+    :`<button class="b primary" id="sfadd">Add to the end</button><button class="b" id="sfnext">Add as next print</button>`;
+  $('#schformh').textContent=SCH_EDIT?'Edit print':'Add a print';
+  if(SCH_EDIT){$('#sfsave').onclick=()=>schSubmit('update');$('#sfcancel').onclick=schReset}
+  else{$('#sfadd').onclick=()=>schSubmit('add');$('#sfnext').onclick=()=>schSubmit('add','top')}
+}
+function schFields(){const v=id=>$('#'+id).value.trim();
+  return {title:v('sf_title'),client:v('sf_client'),lane:$('#sf_lane').value,hours:v('sf_h')||0,minutes:v('sf_m')||0,qty:v('sf_qty')||1,plates:v('sf_plates')||1,
+          due:v('sf_due'),not_before:v('sf_nb')||null,colours:v('sf_col'),notes:v('sf_notes')}}
+let SCH_LINK={};
+async function schSubmit(op,pos){const b=schFields();$('#sfmsg').textContent='';
+  if(!b.title){$('#sfmsg').textContent='Type what is printing.';$('#sf_title').focus();return}
+  if(!(+b.hours>0||+b.minutes>0)){$('#sfmsg').textContent='How long does it print? Hours and/or minutes.';$('#sf_h').focus();return}
+  try{if(op==='update')await post('/api/schedule/update',{id:SCH_EDIT,...b});else await post('/api/schedule/add',{...b,...SCH_LINK,position:pos||''});
+    schReset();$('#sfmsg').textContent=op==='update'?'Saved.':'Added.';SCH_SIG='';await load();loadSchedSrc()}catch(e){$('#sfmsg').textContent=e.message}}
+function schReset(){SCH_EDIT=null;SCH_LINK={};['sf_title','sf_client','sf_h','sf_m','sf_due','sf_nb','sf_col','sf_notes'].forEach(i=>$('#'+i).value='');$('#sf_qty').value=1;$('#sf_plates').value=1;schFormBtns()}
+function schFill(j){$('#sf_title').value=j.title||'';$('#sf_client').value=j.client||'';if(j.lane)$('#sf_lane').value=j.lane;
+  const m=Math.round((+j.hours||0)*60);$('#sf_h').value=j.hours?Math.floor(m/60):'';$('#sf_m').value=j.hours?m%60:'';
+  $('#sf_qty').value=j.qty||1;$('#sf_plates').value=j.plates||1;$('#sf_due').value=j.due||'';$('#sf_col').value=j.colours||'';$('#sf_notes').value=j.notes||'';
+  if(j.not_before){const d=new Date(j.not_before*1000);const z=n=>String(n).padStart(2,'0');$('#sf_nb').value=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`}else $('#sf_nb').value=''}
+function schEdit(id){const j=(S.schedule.jobs.concat(S.schedule.done)).find(x=>x.id===id);if(!j)return;SCH_EDIT=id;SCH_LINK={};schFill(j);schFormBtns();$('#sfmsg').textContent='';$('#schformcard').scrollIntoView({behavior:'smooth',block:'start'})}
+async function loadSchedSrc(){try{const r=await fetch('/api/schedule');if(!r.ok)throw 0;const j=await r.json();SCH_SRC=j.sources||[]}catch(e){SCH_SRC=[]}
+  $('#schsrccard').style.display=SCH_SRC.length?'':'none';
+  $('#schsrc').innerHTML=SCH_SRC.map((s,i)=>`<div class="ssrc"><div class="ti"><b>${esc(s.title)}</b> <span class="tag ${s.kind==='order'?'':'inv'}">${s.kind==='order'?'order':'invoice'}</span><div class="small muted">${[s.client?esc(s.client):'',s.qty+' pcs',s.hours?schDur(s.hours):'hours?',s.due?'due '+esc(s.due):''].filter(Boolean).join(' · ')}</div></div><button class="b small" data-srcuse="${i}">${s.hours?'Add':'Fill in'}</button></div>`).join('');
+  document.querySelectorAll('[data-srcuse]').forEach(b=>b.onclick=async()=>{const s=SCH_SRC[+b.dataset.srcuse];const link={order_id:s.order_id||'',doc_id:s.doc_id||'',line_id:s.line_id||''};
+    if(s.hours){try{await post('/api/schedule/add',{title:s.title,client:s.client,qty:s.qty,plates:s.plates||1,hours:s.hours,due:s.due||'',colours:s.colours||'',...link});SCH_SIG='';await load();loadSchedSrc()}catch(e){alert(e.message)}}
+    else{SCH_EDIT=null;schFormBtns();schFill({title:s.title,client:s.client,qty:s.qty,plates:1,due:s.due});SCH_LINK=link;$('#sfmsg').textContent='How long does it print? Then press Add.';$('#schformcard').scrollIntoView({behavior:'smooth',block:'start'});$('#sf_h').focus()}})}
+$('#schaddbtn').onclick=()=>{if(SCH_EDIT)schReset();$('#schformcard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('#sf_title').focus(),350)};
+$('#schclear').onclick=()=>{if(confirm('Clear the done list?'))post('/api/schedule/clear_done',{}).then(load)};
+$('#schlaneadd').onclick=async()=>{const n=$('#schlanename').value.trim();if(!n)return;await post('/api/schedule/lane',{name:n});$('#schlanename').value='';SCH_SIG='';load()};
+schFormBtns();
+async function load(){try{const r=await fetch('/api/state');S=await r.json();render();renderShops();renderSales();renderParts();renderMirror();try{renderSched()}catch(e){console.error(e)}}catch(e){$('#conn').className='pill bad';$('#conn').textContent='Tracker not running'}}
 setInterval(load,5000);load();
 
 // ---------- plan & quote
