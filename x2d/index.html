@@ -107,6 +107,7 @@ input[type=datetime-local]{font:inherit;padding:6px 9px;border:1px solid var(--l
   #shops .row>#cqty,#shops .row>#cprice,#shops .row>#cdate{flex:1 1 28%}
   #inctable{min-width:0!important;width:100%}#inctable td{white-space:normal}#inctable td:first-child{font-size:13.5px}
   #inctable th:nth-child(3),#inctable td:nth-child(3){display:none}
+  #geartable{min-width:0!important;width:100%}#geartable td{white-space:normal}#geartable td:first-child{font-size:13.5px}#geartable th{white-space:normal}
   header{padding:10px 12px;gap:8px}nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap;padding:8px 10px}
   main{padding:10px}.card{padding:14px 12px;border-radius:12px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tray{padding:9px 10px}.tray .g{font-size:18px}
@@ -176,6 +177,10 @@ input[type=datetime-local]{font:inherit;padding:6px 9px;border:1px solid var(--l
       <div class="card" id="incomingcard" style="display:none"><h2>Not arrived yet</h2>
         <p class="small muted" style="margin-top:-6px">Ordered rolls. They count for the buy list now and join your stock when you press Arrived.</p>
         <div class="tw"><table data-nocards id="inctable"><thead><tr><th>Colour</th><th class="n">Rolls</th><th class="n">Paid</th><th></th></tr></thead><tbody id="incoming"></tbody></table></div>
+      </div>
+      <div class="card" id="gearcard" style="display:none"><h2>Printers, parts and tools</h2>
+        <p class="small muted" style="margin-top:-6px">Everything that isn't filament. Press Arrived when it comes in, − when you use one.</p>
+        <div class="tw"><table data-nocards id="geartable"><thead><tr><th>Item</th><th class="n">On the way</th><th class="n">Here</th><th></th></tr></thead><tbody id="gear"></tbody></table></div>
       </div>
       <div class="card" id="offerscard" style="display:none"><h2>Possible buys</h2>
         <p class="small muted" style="margin-top:-6px">Rolls someone offered you, not ordered. They don't count for the buy list. Press Bought and the roll joins your stock at its price.</p>
@@ -479,7 +484,7 @@ input[type=datetime-local]{font:inherit;padding:6px 9px;border:1px solid var(--l
 </section>
 </main>
 
-<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.7.8"};</script>
+<script>window.X2D_COPY={"gist": "0304d17e1ce252ab50905b4153a61580", "api": "https://api.github.com", "file": "x2d.enc", "version": "1.8.0"};</script>
 <script>/* X2D view-only copy: answers the page's own /api calls from the encrypted snapshot the laptop puts in a GitHub gist.
    The key sits after # in the link (never sent to any server) and is remembered on this phone. */
 (function(){
@@ -611,6 +616,14 @@ function render(){
     document.querySelectorAll('[data-arr]').forEach(b=>b.onclick=async()=>{await post('/api/incoming/arrived',{id:b.dataset.arr});load()});
     document.querySelectorAll('[data-arrorder]').forEach(b=>b.onclick=async()=>{if(!confirm('Move all rolls of this order into your stock?'))return;await post('/api/incoming/arrived',{order:b.dataset.arrorder});load()});
     document.querySelectorAll('[data-incdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this roll from the list (cancelled or not coming)?'))return;await post('/api/incoming/remove',{id:b.dataset.incdel});load()});}}
+  {const gr=S.gear||[];$('#gearcard').style.display=gr.length?'':'none';
+   if(gr.length&&!typing($('#gear').parentNode)){const kinds=[...new Set(gr.map(i=>i.kind))],ords=[...new Set(gr.filter(i=>i.coming).map(i=>i.order||''))].filter(Boolean);
+    $('#gear').innerHTML=ords.map(o=>`<tr><td colspan="3"><b>${esc(o)}</b> <span class="muted small">${gr.filter(i=>i.coming&&i.order===o).reduce((a,i)=>a+i.coming,0)} items on the way</span></td><td class="n"><button class="b small" data-gearorder="${esc(o)}">All arrived</button></td></tr>`).join('')+
+      kinds.map(k=>`<tr class="grp"><td colspan="4"><b>${esc(k)}</b></td></tr>`+gr.filter(i=>i.kind===k).map(i=>`<tr><td><b>${esc(i.name)}</b>${i.fits?' <span class="tag">'+esc(i.fits)+'</span>':''}${i.price_usd!=null?' <span class="muted small">$'+(+i.price_usd).toFixed(2)+' each</span>':''}${i.note?'<div class="muted small">'+esc(i.note)+'</div>':''}</td><td class="n">${i.coming||''}</td><td class="n"><b>${i.here}</b></td><td class="n" style="white-space:nowrap">${i.coming?'<button class="b small" data-geararr="'+esc(i.id)+'">Arrived</button> ':'<button class="b small" data-gearadj="'+esc(i.id)+'" data-d="1">+</button> <button class="b small" data-gearadj="'+esc(i.id)+'" data-d="-1"'+(i.here?'':' disabled')+'>−</button> '}<button class="b small" data-geardel="${esc(i.id)}" title="Remove from the list">×</button></td></tr>`).join('')).join('');
+    document.querySelectorAll('[data-geararr]').forEach(b=>b.onclick=async()=>{await post('/api/gear/arrived',{id:b.dataset.geararr});load()});
+    document.querySelectorAll('[data-gearorder]').forEach(b=>b.onclick=async()=>{if(!confirm('Has everything on this list arrived? (Rolls are in their own card.)'))return;await post('/api/gear/arrived',{order:b.dataset.gearorder});load()});
+    document.querySelectorAll('[data-gearadj]').forEach(b=>b.onclick=async()=>{await post('/api/gear/adjust',{id:b.dataset.gearadj,delta:+b.dataset.d});load()});
+    document.querySelectorAll('[data-geardel]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this from the list?'))return;await post('/api/gear/remove',{id:b.dataset.geardel});load()});}}
   {const off=S.offers||[];$('#offerscard').style.display=off.length?'':'none';
    if(off.length&&!typing($('#offers').parentNode)){const sel=[...new Set(off.map(i=>i.seller||''))];
     const xcg=v=>'XCG '+(+v).toLocaleString('en-US',{maximumFractionDigits:2});
